@@ -180,10 +180,10 @@ The console captures corroborate removal of the delivery workload. The archive d
 
 | Member | What they built | Key commits or pull requests |
 |---|---|---|
-| Muhammad Fareed | Built the GlobalLens Media site, configured S3 and CloudFront, wrote the restricted bucket policy, designed the Route 53 option, collected the Karachi and Singapore measurements, demonstrated invalidation, reviewed costs, removed the workload, and assembled the submission evidence. | [Initial repository setup](https://github.com/fareed-aslam/cs4037-group-02/commit/90e65af551d8b0cdf4feca4df82d42bf2004dec5). The inspected history contains only the setup commit. Implementation commit links are pending. |
+| Muhammad Fareed | Built the GlobalLens Media site, configured S3 and CloudFront, wrote the restricted bucket policy, designed the Route 53 option, collected the Karachi and Singapore measurements, demonstrated invalidation, reviewed costs, removed the workload, and assembled the submission evidence. | [Initial repository setup](https://github.com/fareed-aslam/cs4037-group-02/commit/90e65af551d8b0cdf4feca4df82d42bf2004dec5) · [Project implementation and submission evidence](https://github.com/fareed-aslam/cs4037-group-02/commit/d29d6fa83ddaad0702e7cc1023ee1ebf7cd987cd) |
 
 ### Pre-submission review
 
 The evidence archive covers 30 of the 31 screenshot checklist items. The saved invalidation console capture shows `In progress`. The five cleanup screenshots cover the deployed resources. The archive does not confirm removal of the AWS Budget.
 
-The final changes are local on `project-setup`, and the implementation has not been merged into `main`. Repository privacy, instructor collaborator access, the link opening from the instructor's account, and oral defence readiness still need confirmation against the [instructor's pre-submission checklist](../docs/PRE-SUBMISSION-CHECKLIST.md).
+The instructor was invited as a collaborator. The remaining checks are to confirm repository privacy and access from the instructor's account, and to prepare for the oral defence. [Instructor's pre-submission checklist](../docs/PRE-SUBMISSION-CHECKLIST.md)
