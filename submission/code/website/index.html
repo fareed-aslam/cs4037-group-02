@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GlobalLens Media is a student-built editorial showcase covering cities, culture and the natural world.">
+  <title>GlobalLens Media | Stories from around the world</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="edition">
+      <div class="wrap edition__inner">
+        <span>CS4037 <span class="edition__divider" aria-hidden="true">/</span> Cloud Computing</span>
+        <span>University Project Edition version 2.0</span>
+      </div>
+    </div>
+
+    <div class="wrap masthead">
+      <a class="brand" href="#top" aria-label="GlobalLens Media home">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span>GlobalLens <span class="brand__media">Media</span></span>
+      </a>
+
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" hidden>
+        <span class="menu-toggle__icon" aria-hidden="true"></span>
+        Menu
+      </button>
+
+      <nav class="main-nav" id="main-nav" aria-label="Main navigation">
+        <a href="#lead">Lead Story</a>
+        <a href="#featured">Features</a>
+        <a href="#dispatches">Dispatches</a>
+        <a class="nav-project" href="#project">About the Project</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="main" tabindex="-1">
+    <article class="lead" id="lead" aria-labelledby="lead-title">
+      <div class="lead__copy">
+        <div class="lead__label">The Lead Story</div>
+        <p class="eyebrow lead__location">Tokyo, Japan</p>
+        <h1 id="lead-title">Tokyo after dark</h1>
+        <p class="lead__deck">Beneath the railway tracks and the glow of shop signs, the city makes room for a different kind of evening.</p>
+        <details class="story-details lead__story">
+          <summary>
+            <span class="when-closed">Read the story</span>
+            <span class="when-open">Close story</span>
+          </summary>
+          <div class="story-details__body">
+            <p>Listen near a Tokyo railway station at night and the sounds come in layers. The trains pass overhead. At street level, people queue for dinner, and cooks call orders across counters barely wide enough for a line of stools.</p>
+            <p>These narrow spaces tell a story about how a city uses the land around its railways. A route people hurry through on the way home can also be somewhere to stop for a meal, meet a friend or wait out the rain.</p>
+          </div>
+        </details>
+      </div>
+      <figure class="lead__visual">
+        <img src="images/tokyo.jpg" width="1800" height="1080" alt="A narrow Tokyo street at night, lit by Japanese shop signs" fetchpriority="high">
+        <figcaption>Tokyo, Japan <span aria-hidden="true">/</span> Hanvin Cheong</figcaption>
+      </figure>
+    </article>
+
+    <section class="editorial-section" id="featured" aria-labelledby="featured-title">
+      <header class="section-heading">
+        <h2 id="featured-title">Featured stories</h2>
+      </header>
+
+      <div class="feature-grid">
+        <article class="story" aria-labelledby="copenhagen-title">
+          <img class="story__image" src="images/copenhagen.jpg" width="1100" height="640" alt="Boats moored beside colorful buildings along Copenhagen’s Nyhavn canal" loading="lazy" decoding="async">
+          <div class="story__copy">
+            <p class="eyebrow">Urban Life <span aria-hidden="true">/</span> Denmark</p>
+            <h3 id="copenhagen-title">Copenhagen at bicycle speed</h3>
+            <p>On two wheels, the city’s bridges, harbor paths and quiet side streets become part of the daily commute.</p>
+            <details class="story-details">
+              <summary>
+                <span class="when-closed">Read the story</span>
+                <span class="when-open">Close story</span>
+                <span class="sr-only"> about cycling in Copenhagen</span>
+              </summary>
+              <div class="story-details__body">
+                <p>Following the waterfront gives you a cross section of Copenhagen. Near Nyhavn, old harbor buildings front the canal. Farther along, paths and bridges link neighborhoods that would otherwise face each other across the water.</p>
+                <p>A bicycle trip makes the details of those connections easy to see. A route that continues through a junction, a clear crossing and a place to lock up at the end all matter when a ride is part of someone’s working day.</p>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <article class="story" aria-labelledby="patagonia-title">
+          <img class="story__image" src="images/patagonia.jpg" width="1100" height="640" alt="The peaks of Torres del Paine rising behind Lake Pehoé in Patagonia" loading="lazy" decoding="async">
+          <div class="story__copy">
+            <p class="eyebrow">Environment <span aria-hidden="true">/</span> Chile</p>
+            <h3 id="patagonia-title">Where the wind shapes Patagonia</h3>
+            <p>At the foot of the Andes, the weather decides how far you can walk and what you’ll see along the way.</p>
+            <details class="story-details">
+              <summary>
+                <span class="when-closed">Read the story</span>
+                <span class="when-open">Close story</span>
+                <span class="sr-only"> about Patagonia</span>
+              </summary>
+              <div class="story-details__body">
+                <p>At Lake Pehoé in Torres del Paine, the peaks can disappear behind a moving bank of cloud while the lake below is still in sunlight. On the shore, a gust can change the surface of the water in seconds.</p>
+                <p>For hikers, the landscape is a lesson in how quickly conditions change over a short distance. A sheltered stretch of trail can give way to an exposed crossing, and a stop to watch the clouds move can be as rewarding as reaching a viewpoint.</p>
+              </div>
+            </details>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="editorial-section" id="dispatches" aria-labelledby="dispatches-title">
+      <header class="section-heading section-heading--dispatches">
+        <h2 id="dispatches-title">Global dispatches</h2>
+        <div class="region-filter" role="group" aria-label="Filter dispatches by region" hidden>
+          <button type="button" data-filter="all" aria-pressed="true">All regions</button>
+          <button type="button" data-filter="africa" aria-pressed="false">Africa</button>
+          <button type="button" data-filter="asia" aria-pressed="false">Asia</button>
+          <button type="button" data-filter="americas" aria-pressed="false">Americas</button>
+          <button type="button" data-filter="oceania" aria-pressed="false">Oceania</button>
+        </div>
+      </header>
+      <p class="sr-only" id="filter-status" role="status"></p>
+
+      <div class="dispatch-grid">
+        <article class="story dispatch" data-region="africa" aria-labelledby="giza-title">
+          <img class="story__image" src="images/giza.jpg" width="800" height="520" alt="Three pyramids on the desert plateau at Giza" loading="lazy" decoding="async">
+          <div class="story__copy">
+            <p class="eyebrow">Africa <span aria-hidden="true">/</span> Egypt</p>
+            <h3 id="giza-title">At the edge of Giza</h3>
+            <p>The pyramids stand where the desert opens out at the edge of a modern city.</p>
+            <details class="story-details">
+              <summary>
+                <span class="when-closed">Read dispatch</span>
+                <span class="when-open">Close dispatch</span>
+                <span class="sr-only"> about Giza</span>
+              </summary>
+              <div class="story-details__body">
+                <p>Seen from the plateau, the pyramids and the buildings of greater Cairo can share the same horizon. The view shows how close an ancient burial complex is to the streets and homes of the city around it.</p>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <article class="story dispatch" data-region="asia" aria-labelledby="singapore-title">
+          <img class="story__image" src="images/singapore.jpg" width="800" height="520" alt="Singapore’s Marina Bay skyline and waterfront bridge at dusk" loading="lazy" decoding="async">
+          <div class="story__copy">
+            <p class="eyebrow">Asia <span aria-hidden="true">/</span> Singapore</p>
+            <h3 id="singapore-title">Singapore by the bay</h3>
+            <p>Marina Bay’s footpaths offer a closer view of a skyline usually seen from afar.</p>
+            <details class="story-details">
+              <summary>
+                <span class="when-closed">Read dispatch</span>
+                <span class="when-open">Close dispatch</span>
+                <span class="sr-only"> about Singapore</span>
+              </summary>
+              <div class="story-details__body">
+                <p>At dusk, a walk around Marina Bay takes in two views at once. Tower lights come on across the water while paths and bridges at ground level fill with people heading home or out for the evening.</p>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <article class="story dispatch" data-region="americas" aria-labelledby="rio-title">
+          <img class="story__image" src="images/rio.jpg" width="800" height="520" alt="Aerial view of Rio de Janeiro, its hills and the bay beyond" loading="lazy" decoding="async">
+          <div class="story__copy">
+            <p class="eyebrow">Americas <span aria-hidden="true">/</span> Brazil</p>
+            <h3 id="rio-title">Rio between sea and summit</h3>
+            <p>From above, the city’s streets trace the contours of steep green hills and sheltered bays.</p>
+            <details class="story-details">
+              <summary>
+                <span class="when-closed">Read dispatch</span>
+                <span class="when-open">Close dispatch</span>
+                <span class="sr-only"> about Rio de Janeiro</span>
+              </summary>
+              <div class="story-details__body">
+                <p>Look down from the hills and you can see neighborhoods spread along narrow strips of land between rock and water. At street level, those same contours explain why a short distance on a map can be a winding trip.</p>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <article class="story dispatch" data-region="oceania" aria-labelledby="milford-title">
+          <img class="story__image" src="images/milford-sound.jpg" width="800" height="520" alt="Steep green mountains above the water at Milford Sound in New Zealand" loading="lazy" decoding="async">
+          <div class="story__copy">
+            <p class="eyebrow">Oceania <span aria-hidden="true">/</span> New Zealand</p>
+            <h3 id="milford-title">Rain at Milford Sound</h3>
+            <p>When rain moves into the fiord, waterfalls appear along its steep walls.</p>
+            <details class="story-details">
+              <summary>
+                <span class="when-closed">Read dispatch</span>
+                <span class="when-open">Close dispatch</span>
+                <span class="sr-only"> about Milford Sound</span>
+              </summary>
+              <div class="story-details__body">
+                <p>Rainwater gathers on the slopes and runs over cliffs into Piopiotahi / Milford Sound. Some cascades are temporary, so a cliff face that looks dry on one visit can be streaked with water on the next.</p>
+              </div>
+            </details>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="project">
+    <div class="wrap">
+      <div class="footer-main">
+        <div>
+          <a class="brand brand--footer" href="#top" aria-label="GlobalLens Media home">
+            <span class="brand__mark" aria-hidden="true"></span>
+            <span>GlobalLens <span class="brand__media">Media</span></span>
+          </a>
+          <p>A student-built media site with sample editorial stories for a global content delivery demonstration.</p>
+          <details class="photo-credits">
+            <summary>Photography credits</summary>
+            <ul>
+              <li>Tokyo by <a href="https://unsplash.com/photos/LtlPQwVMWbU">Hanvin Cheong</a></li>
+              <li>Copenhagen by <a href="https://unsplash.com/photos/g5hGxmHoHKo">Ahmet Azakli</a></li>
+              <li>Patagonia by <a href="https://unsplash.com/photos/bv2svF6uVGE">William Warby</a></li>
+              <li>Giza by <a href="https://unsplash.com/photos/ER37sUV9Zzc">Thomas K</a></li>
+              <li>Singapore by <a href="https://unsplash.com/photos/CKBnqKsaRzE">Sang Kwak</a></li>
+              <li>Rio de Janeiro by <a href="https://unsplash.com/photos/ElK7Dz-JSSs">Joshua Woroniecki</a></li>
+              <li>Milford Sound by <a href="https://unsplash.com/photos/_VG4Da0e840">Sandro Scalco</a></li>
+            </ul>
+            <p>Photos are used under the <a href="https://unsplash.com/license">Unsplash License</a>.</p>
+          </details>
+        </div>
+        <div class="footer-project">
+          <h2 class="eyebrow">CS4037 &ndash; Cloud Computing</h2>
+          <p class="footer-project__title">Project 05 <span aria-hidden="true">/</span> Global Content Delivery, Fast Everywhere</p>
+          <p>Deployment platform · AWS S3 and CloudFront</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-build"><span id="website-version">Website Version 2.0</span><span>Group 02</span></p>
+        <a href="#top">Back to top</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
