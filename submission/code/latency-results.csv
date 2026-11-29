@@ -1,0 +1,21 @@
+location,endpoint,trial,http_status,ttfb_seconds,total_seconds,evidence
+Karachi,S3 presigned URL,1,200,1.692933,1.694056,../screenshots/req-04-karachi-before.png
+Karachi,S3 presigned URL,2,200,0.892855,0.893784,../screenshots/req-04-karachi-before.png
+Karachi,S3 presigned URL,3,200,0.799095,0.801660,../screenshots/req-04-karachi-before.png
+Karachi,S3 presigned URL,4,200,0.903105,0.904159,../screenshots/req-04-karachi-before.png
+Karachi,S3 presigned URL,5,200,0.910250,0.910950,../screenshots/req-04-karachi-before.png
+Karachi,CloudFront,1,200,0.291148,0.295226,../screenshots/req-04-karachi-after.png
+Karachi,CloudFront,2,200,0.166856,0.171582,../screenshots/req-04-karachi-after.png
+Karachi,CloudFront,3,200,0.199016,0.201977,../screenshots/req-04-karachi-after.png
+Karachi,CloudFront,4,200,0.175990,0.176077,../screenshots/req-04-karachi-after.png
+Karachi,CloudFront,5,200,0.181846,0.188964,../screenshots/req-04-karachi-after.png
+Singapore,S3 presigned URL,1,200,0.348277,0.348535,../screenshots/req-04-singapore-before.png
+Singapore,S3 presigned URL,2,200,0.316096,0.316225,../screenshots/req-04-singapore-before.png
+Singapore,S3 presigned URL,3,200,0.319667,0.319873,../screenshots/req-04-singapore-before.png
+Singapore,S3 presigned URL,4,200,0.314001,0.314204,../screenshots/req-04-singapore-before.png
+Singapore,S3 presigned URL,5,200,0.323990,0.324122,../screenshots/req-04-singapore-before.png
+Singapore,CloudFront,1,200,0.049782,0.049860,../screenshots/req-04-singapore-after.png
+Singapore,CloudFront,2,200,0.045710,0.045773,../screenshots/req-04-singapore-after.png
+Singapore,CloudFront,3,200,0.045199,0.045305,../screenshots/req-04-singapore-after.png
+Singapore,CloudFront,4,200,0.044129,0.044196,../screenshots/req-04-singapore-after.png
+Singapore,CloudFront,5,200,0.044156,0.044221,../screenshots/req-04-singapore-after.png
