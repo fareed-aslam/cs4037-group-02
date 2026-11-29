@@ -186,4 +186,4 @@ The console captures corroborate removal of the delivery workload. The archive d
 
 The evidence archive covers 30 of the 31 screenshot checklist items. The saved invalidation console capture shows `In progress`. The five cleanup screenshots cover the deployed resources. The archive does not confirm removal of the AWS Budget.
 
-The instructor was invited as a collaborator. The remaining checks are to confirm repository privacy and access from the instructor's account, and to prepare for the oral defence. [Instructor's pre-submission checklist](../docs/PRE-SUBMISSION-CHECKLIST.md)
+The instructor was invited as a collaborator. The remaining checks are to confirm repository privacy and access from the instructor's account, and to prepare for the oral defence. [Instructor's pre-submission checklist](../../docs/PRE-SUBMISSION-CHECKLIST.md)
