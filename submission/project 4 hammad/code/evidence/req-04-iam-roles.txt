@@ -1,0 +1,77 @@
+AWS CLI evidence: one scoped IAM role per Lambda function
+2026-11-30 17:30:22 +05:00
+
+[
+  {
+    "Role": "grp02-task04-create-role",
+    "Policy": [
+      {
+        "Action": [
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ],
+        "Resource": "arn:aws:logs:ap-southeast-2:<account-id>:log-group:/aws/lambda/grp02-task04-create:*",
+        "Effect": "Allow"
+      },
+      {
+        "Action": "dynamodb:PutItem",
+        "Resource": "arn:aws:dynamodb:ap-southeast-2:<account-id>:table/grp02-task04-items",
+        "Effect": "Allow"
+      }
+    ]
+  },
+  {
+    "Role": "grp02-task04-read-role",
+    "Policy": [
+      {
+        "Action": [
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ],
+        "Resource": "arn:aws:logs:ap-southeast-2:<account-id>:log-group:/aws/lambda/grp02-task04-read:*",
+        "Effect": "Allow"
+      },
+      {
+        "Action": "dynamodb:GetItem",
+        "Resource": "arn:aws:dynamodb:ap-southeast-2:<account-id>:table/grp02-task04-items",
+        "Effect": "Allow"
+      }
+    ]
+  },
+  {
+    "Role": "grp02-task04-update-role",
+    "Policy": [
+      {
+        "Action": [
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ],
+        "Resource": "arn:aws:logs:ap-southeast-2:<account-id>:log-group:/aws/lambda/grp02-task04-update:*",
+        "Effect": "Allow"
+      },
+      {
+        "Action": "dynamodb:UpdateItem",
+        "Resource": "arn:aws:dynamodb:ap-southeast-2:<account-id>:table/grp02-task04-items",
+        "Effect": "Allow"
+      }
+    ]
+  },
+  {
+    "Role": "grp02-task04-delete-role",
+    "Policy": [
+      {
+        "Action": [
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ],
+        "Resource": "arn:aws:logs:ap-southeast-2:<account-id>:log-group:/aws/lambda/grp02-task04-delete:*",
+        "Effect": "Allow"
+      },
+      {
+        "Action": "dynamodb:DeleteItem",
+        "Resource": "arn:aws:dynamodb:ap-southeast-2:<account-id>:table/grp02-task04-items",
+        "Effect": "Allow"
+      }
+    ]
+  }
+]
