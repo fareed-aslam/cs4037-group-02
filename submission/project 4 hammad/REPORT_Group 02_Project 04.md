@@ -9,9 +9,8 @@
 
 | Member | Roll No. | GitHub username | Section owned |
 |---|---|---|---|
-| Muhammad Hammad | To be filled by student | `muhamad-hammad` | Project 04 implementation, tests, and report |
+| Muhammad Hammad | 23I-0544 | `muhamad-hammad` | Project 04 implementation, tests, and report |
 
-This report covers Member 1's Project 04 contribution. Other group projects have separate submission folders.
 
 ## 2. Executive summary
 
