@@ -19,7 +19,7 @@ I deployed a small notes API using API Gateway, four Python Lambda functions, an
 
 ## 3. Architecture
 
-![Project 04 architecture](diagrams/architecture.png)
+![Project 04 architecture](diagrams/architecture.svg)
 
 An HTTP API routes each operation to its own Python Lambda function. The four functions share one DynamoDB table but each has a separate IAM execution role limited to its own DynamoDB action and CloudWatch log group. The DynamoDB table uses on-demand capacity. The public demo API was throttled to five requests per second with a burst of ten and deleted after testing. Production use would need authentication and stronger abuse protection.
 
