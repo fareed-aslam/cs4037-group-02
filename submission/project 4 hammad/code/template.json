@@ -1,0 +1,850 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Group 02 Task 4 notes API - four scoped Python functions, HTTP API and disposable DynamoDB table.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    },
+    "com.aws.cloudformation.Context": {
+      "arch": "HTTP API -> four Python Lambda functions -> one DynamoDB table",
+      "must": [
+        "Deploy as grp02-task04",
+        "Set a budget before deployment",
+        "Capture evidence then delete the stack"
+      ]
+    }
+  },
+  "Resources": {
+    "ItemsTable": {
+      "Type": "AWS::DynamoDB::Table",
+      "DeletionPolicy": "Delete",
+      "UpdateReplacePolicy": "Delete",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Disposable course demonstration data; on-demand billing avoids idle capacity.",
+          "must": [
+            "Name starts grp02 via stack name",
+            "Capture evidence before deleting stack"
+          ]
+        }
+      },
+      "Properties": {
+        "TableName": {
+          "Fn::Sub": "${AWS::StackName}-items"
+        },
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "id",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "id",
+            "KeyType": "HASH"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "HttpApi": {
+      "Type": "AWS::ApiGatewayV2::Api",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Low-cost HTTP front door for the four Lambda functions.",
+          "must": [
+            "Demo endpoint is public and short lived"
+          ]
+        }
+      },
+      "Properties": {
+        "Name": {
+          "Fn::Sub": "${AWS::StackName}-api"
+        },
+        "ProtocolType": "HTTP",
+        "DisableExecuteApiEndpoint": false,
+        "Tags": {
+          "Project": "grp02-task04"
+        }
+      }
+    },
+    "DefaultStage": {
+      "Type": "AWS::ApiGatewayV2::Stage",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Auto-deploys route changes and limits accidental traffic.",
+          "must": [
+            "Throttle the public demo API"
+          ]
+        }
+      },
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "StageName": "$default",
+        "AutoDeploy": true,
+        "DefaultRouteSettings": {
+          "ThrottlingRateLimit": 5,
+          "ThrottlingBurstLimit": 10
+        },
+        "Tags": {
+          "Project": "grp02-task04"
+        }
+      }
+    },
+    "CreateLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Stores Lambda evidence briefly to control cost.",
+          "must": [
+            "Retain logs for one day"
+          ]
+        }
+      },
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-create"
+        },
+        "RetentionInDays": 1,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "CreateRole": {
+      "Type": "AWS::IAM::Role",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated create role prevents a handler from using another CRUD action.",
+          "must": [
+            "Only this table and this function's log group may be accessed"
+          ]
+        }
+      },
+      "Properties": {
+        "RoleName": {
+          "Fn::Sub": "${AWS::StackName}-create-role"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "OnlyRequiredActions",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "CreateLogGroup",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:PutItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "ItemsTable",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "CreateFunction": {
+      "Type": "AWS::Lambda::Function",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Handles only POST /items with a separate least-privilege role.",
+          "must": [
+            "No secrets or personal data in code or logs"
+          ]
+        }
+      },
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-create"
+        },
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "CreateRole",
+            "Arn"
+          ]
+        },
+        "Timeout": 5,
+        "MemorySize": 128,
+        "Environment": {
+          "Variables": {
+            "TABLE_NAME": {
+              "Ref": "ItemsTable"
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "\"\"\"POST /items: create a small demonstration note.\"\"\"\n\nimport json\nimport logging\nimport os\nfrom datetime import datetime, timezone\nfrom uuid import uuid4\n\nimport boto3\n\n\nlogger = logging.getLogger(__name__)\nlogger.setLevel(logging.INFO)\ntable = boto3.resource(\"dynamodb\").Table(os.environ[\"TABLE_NAME\"])\n\n\ndef response(status, body):\n    return {\"statusCode\": status, \"headers\": {\"content-type\": \"application/json\"}, \"body\": json.dumps(body)}\n\n\ndef handler(event, context):\n    try:\n        data = json.loads(event.get(\"body\") or \"\")\n    except (json.JSONDecodeError, TypeError):\n        logger.error(\"Rejected create request: invalid JSON body\")\n        return response(400, {\"error\": \"Body must be valid JSON\"})\n\n    if not isinstance(data, dict):\n        return response(400, {\"error\": \"Body must be a JSON object\"})\n    title = data.get(\"title\")\n    description = data.get(\"description\", \"\")\n    if not isinstance(title, str) or not 1 <= len(title.strip()) <= 100:\n        return response(400, {\"error\": \"title must contain 1 to 100 characters\"})\n    if not isinstance(description, str) or len(description) > 500:\n        return response(400, {\"error\": \"description must be at most 500 characters\"})\n\n    item = {\n        \"id\": str(uuid4()),\n        \"title\": title.strip(),\n        \"description\": description,\n        \"createdAt\": datetime.now(timezone.utc).isoformat(),\n    }\n    table.put_item(Item=item, ConditionExpression=\"attribute_not_exists(id)\")\n    logger.info(\"Created item %s\", item[\"id\"])\n    return response(201, item)\n"
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "CreateIntegration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationMethod": "POST",
+        "IntegrationUri": {
+          "Fn::GetAtt": [
+            "CreateFunction",
+            "Arn"
+          ]
+        },
+        "PayloadFormatVersion": "2.0"
+      }
+    },
+    "CreateRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "POST /items",
+        "AuthorizationType": "NONE",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "CreateIntegration"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "CreatePermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "CreateFunction"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/*"
+        }
+      }
+    },
+    "ReadLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Stores Lambda evidence briefly to control cost.",
+          "must": [
+            "Retain logs for one day"
+          ]
+        }
+      },
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-read"
+        },
+        "RetentionInDays": 1,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "ReadRole": {
+      "Type": "AWS::IAM::Role",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated read role prevents a handler from using another CRUD action.",
+          "must": [
+            "Only this table and this function's log group may be accessed"
+          ]
+        }
+      },
+      "Properties": {
+        "RoleName": {
+          "Fn::Sub": "${AWS::StackName}-read-role"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "OnlyRequiredActions",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "ReadLogGroup",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:GetItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "ItemsTable",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "ReadFunction": {
+      "Type": "AWS::Lambda::Function",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Handles only GET /items/{id} with a separate least-privilege role.",
+          "must": [
+            "No secrets or personal data in code or logs"
+          ]
+        }
+      },
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-read"
+        },
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "ReadRole",
+            "Arn"
+          ]
+        },
+        "Timeout": 5,
+        "MemorySize": 128,
+        "Environment": {
+          "Variables": {
+            "TABLE_NAME": {
+              "Ref": "ItemsTable"
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "\"\"\"GET /items/{id}: read one demonstration note.\"\"\"\n\nimport json\nimport logging\nimport os\n\nimport boto3\n\n\nlogger = logging.getLogger(__name__)\nlogger.setLevel(logging.INFO)\ntable = boto3.resource(\"dynamodb\").Table(os.environ[\"TABLE_NAME\"])\n\n\ndef response(status, body):\n    return {\"statusCode\": status, \"headers\": {\"content-type\": \"application/json\"}, \"body\": json.dumps(body)}\n\n\ndef handler(event, context):\n    item_id = (event.get(\"pathParameters\") or {}).get(\"id\")\n    if not item_id:\n        return response(400, {\"error\": \"Missing item id\"})\n    item = table.get_item(Key={\"id\": item_id}).get(\"Item\")\n    if item is None:\n        logger.info(\"Item %s was not found\", item_id)\n        return response(404, {\"error\": \"Item not found\"})\n    return response(200, item)\n"
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "ReadIntegration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationMethod": "POST",
+        "IntegrationUri": {
+          "Fn::GetAtt": [
+            "ReadFunction",
+            "Arn"
+          ]
+        },
+        "PayloadFormatVersion": "2.0"
+      }
+    },
+    "ReadRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "GET /items/{id}",
+        "AuthorizationType": "NONE",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "ReadIntegration"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "ReadPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "ReadFunction"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/*"
+        }
+      }
+    },
+    "UpdateLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Stores Lambda evidence briefly to control cost.",
+          "must": [
+            "Retain logs for one day"
+          ]
+        }
+      },
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-update"
+        },
+        "RetentionInDays": 1,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "UpdateRole": {
+      "Type": "AWS::IAM::Role",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated update role prevents a handler from using another CRUD action.",
+          "must": [
+            "Only this table and this function's log group may be accessed"
+          ]
+        }
+      },
+      "Properties": {
+        "RoleName": {
+          "Fn::Sub": "${AWS::StackName}-update-role"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "OnlyRequiredActions",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "UpdateLogGroup",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:UpdateItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "ItemsTable",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "UpdateFunction": {
+      "Type": "AWS::Lambda::Function",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Handles only PUT /items/{id} with a separate least-privilege role.",
+          "must": [
+            "No secrets or personal data in code or logs"
+          ]
+        }
+      },
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-update"
+        },
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "UpdateRole",
+            "Arn"
+          ]
+        },
+        "Timeout": 5,
+        "MemorySize": 128,
+        "Environment": {
+          "Variables": {
+            "TABLE_NAME": {
+              "Ref": "ItemsTable"
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "\"\"\"PUT /items/{id}: update selected note fields.\"\"\"\n\nimport json\nimport logging\nimport os\nfrom datetime import datetime, timezone\n\nimport boto3\n\n\nlogger = logging.getLogger(__name__)\nlogger.setLevel(logging.INFO)\ntable = boto3.resource(\"dynamodb\").Table(os.environ[\"TABLE_NAME\"])\n\n\ndef response(status, body):\n    return {\"statusCode\": status, \"headers\": {\"content-type\": \"application/json\"}, \"body\": json.dumps(body)}\n\n\ndef handler(event, context):\n    item_id = (event.get(\"pathParameters\") or {}).get(\"id\")\n    if not item_id:\n        return response(400, {\"error\": \"Missing item id\"})\n    try:\n        data = json.loads(event.get(\"body\") or \"\")\n    except (json.JSONDecodeError, TypeError):\n        logger.error(\"Rejected update request: invalid JSON body\")\n        return response(400, {\"error\": \"Body must be valid JSON\"})\n    if not isinstance(data, dict) or not data or set(data) - {\"title\", \"description\"}:\n        return response(400, {\"error\": \"Provide title and/or description only\"})\n    if \"title\" in data and (not isinstance(data[\"title\"], str) or not 1 <= len(data[\"title\"].strip()) <= 100):\n        return response(400, {\"error\": \"title must contain 1 to 100 characters\"})\n    if \"description\" in data and (not isinstance(data[\"description\"], str) or len(data[\"description\"]) > 500):\n        return response(400, {\"error\": \"description must be at most 500 characters\"})\n\n    values = {\":now\": datetime.now(timezone.utc).isoformat()}\n    names = {\"#updated\": \"updatedAt\"}\n    changes = [\"#updated = :now\"]\n    if \"title\" in data:\n        names[\"#title\"] = \"title\"\n        values[\":title\"] = data[\"title\"].strip()\n        changes.append(\"#title = :title\")\n    if \"description\" in data:\n        names[\"#description\"] = \"description\"\n        values[\":description\"] = data[\"description\"]\n        changes.append(\"#description = :description\")\n    try:\n        result = table.update_item(\n            Key={\"id\": item_id},\n            UpdateExpression=\"SET \" + \", \".join(changes),\n            ConditionExpression=\"attribute_exists(id)\",\n            ExpressionAttributeNames=names,\n            ExpressionAttributeValues=values,\n            ReturnValues=\"ALL_NEW\",\n        )\n    except table.meta.client.exceptions.ConditionalCheckFailedException:\n        return response(404, {\"error\": \"Item not found\"})\n    logger.info(\"Updated item %s\", item_id)\n    return response(200, result[\"Attributes\"])\n"
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "UpdateIntegration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationMethod": "POST",
+        "IntegrationUri": {
+          "Fn::GetAtt": [
+            "UpdateFunction",
+            "Arn"
+          ]
+        },
+        "PayloadFormatVersion": "2.0"
+      }
+    },
+    "UpdateRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "PUT /items/{id}",
+        "AuthorizationType": "NONE",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "UpdateIntegration"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "UpdatePermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "UpdateFunction"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/*"
+        }
+      }
+    },
+    "DeleteLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Stores Lambda evidence briefly to control cost.",
+          "must": [
+            "Retain logs for one day"
+          ]
+        }
+      },
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-delete"
+        },
+        "RetentionInDays": 1,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "DeleteRole": {
+      "Type": "AWS::IAM::Role",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated delete role prevents a handler from using another CRUD action.",
+          "must": [
+            "Only this table and this function's log group may be accessed"
+          ]
+        }
+      },
+      "Properties": {
+        "RoleName": {
+          "Fn::Sub": "${AWS::StackName}-delete-role"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "OnlyRequiredActions",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "DeleteLogGroup",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:DeleteItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "ItemsTable",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "DeleteFunction": {
+      "Type": "AWS::Lambda::Function",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Handles only DELETE /items/{id} with a separate least-privilege role.",
+          "must": [
+            "No secrets or personal data in code or logs"
+          ]
+        }
+      },
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-delete"
+        },
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "DeleteRole",
+            "Arn"
+          ]
+        },
+        "Timeout": 5,
+        "MemorySize": 128,
+        "Environment": {
+          "Variables": {
+            "TABLE_NAME": {
+              "Ref": "ItemsTable"
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "\"\"\"DELETE /items/{id}: delete one demonstration note.\"\"\"\n\nimport json\nimport logging\nimport os\n\nimport boto3\n\n\nlogger = logging.getLogger(__name__)\nlogger.setLevel(logging.INFO)\ntable = boto3.resource(\"dynamodb\").Table(os.environ[\"TABLE_NAME\"])\n\n\ndef response(status, body):\n    return {\"statusCode\": status, \"headers\": {\"content-type\": \"application/json\"}, \"body\": json.dumps(body)}\n\n\ndef handler(event, context):\n    item_id = (event.get(\"pathParameters\") or {}).get(\"id\")\n    if not item_id:\n        return response(400, {\"error\": \"Missing item id\"})\n    try:\n        table.delete_item(Key={\"id\": item_id}, ConditionExpression=\"attribute_exists(id)\")\n    except table.meta.client.exceptions.ConditionalCheckFailedException:\n        return response(404, {\"error\": \"Item not found\"})\n    logger.info(\"Deleted item %s\", item_id)\n    return response(200, {\"deleted\": item_id})\n"
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "grp02-task04"
+          }
+        ]
+      }
+    },
+    "DeleteIntegration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationMethod": "POST",
+        "IntegrationUri": {
+          "Fn::GetAtt": [
+            "DeleteFunction",
+            "Arn"
+          ]
+        },
+        "PayloadFormatVersion": "2.0"
+      }
+    },
+    "DeleteRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "DELETE /items/{id}",
+        "AuthorizationType": "NONE",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "DeleteIntegration"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "DeletePermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "DeleteFunction"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/*"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "ApiEndpoint": {
+      "Value": {
+        "Fn::GetAtt": [
+          "HttpApi",
+          "ApiEndpoint"
+        ]
+      }
+    },
+    "TableName": {
+      "Value": {
+        "Ref": "ItemsTable"
+      }
+    }
+  }
+}
