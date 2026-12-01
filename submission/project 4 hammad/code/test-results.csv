@@ -1,0 +1,8 @@
+utc_time,test,method,path,expected_status,actual_status,latency_ms
+2026-11-30T12:28:44.081916+00:00,create,POST,/items,201,201,2012.5
+2026-11-30T12:28:45.857446+00:00,read,GET,/items/c11abeb3-f41f-4476-b21a-69ba22f441e6,200,200,1775.2
+2026-11-30T12:28:47.573077+00:00,update,PUT,/items/c11abeb3-f41f-4476-b21a-69ba22f441e6,200,200,1715.2
+2026-11-30T12:28:48.531061+00:00,invalid-json-error,POST,/items,400,400,957.7
+2026-11-30T12:28:49.495125+00:00,missing-item,GET,/items/does-not-exist,404,404,963.8
+2026-11-30T12:28:51.295720+00:00,delete,DELETE,/items/c11abeb3-f41f-4476-b21a-69ba22f441e6,200,200,1800.3
+2026-11-30T12:28:52.320641+00:00,read-after-delete,GET,/items/c11abeb3-f41f-4476-b21a-69ba22f441e6,404,404,1024.6

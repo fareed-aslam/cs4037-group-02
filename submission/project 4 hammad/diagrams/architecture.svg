@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-label="Group 02 Task 4 serverless API architecture">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#47718a"/></marker>
+    <style>
+      .bg{fill:#f5f9fc}.box{fill:#fff;stroke:#47718a;stroke-width:2;rx:14}.title{font:700 25px Arial;fill:#132f46}.heading{font:700 18px Arial;fill:#153c5b}.body{font:15px Arial;fill:#315268}.small{font:14px Arial;fill:#315268}.arrow{stroke:#47718a;stroke-width:3;marker-end:url(#arrow);fill:none}.line{stroke:#799cb2;stroke-width:2}
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="560"/>
+  <text class="title" x="45" y="50">Group 02 · Task 4 · Serverless notes API</text>
+  <text class="body" x="45" y="78">Region: ap-southeast-2 · Stack: grp02-task04 · Test data only</text>
+  <rect class="box" x="42" y="190" width="170" height="100"/><text class="heading" x="62" y="228">HTTP client</text><text class="body" x="62" y="253">Sample requests</text>
+  <path class="arrow" d="M212 240 H274"/>
+  <rect class="box" x="276" y="170" width="210" height="140"/><text class="heading" x="296" y="210">API Gateway</text><text class="body" x="296" y="237">HTTP API</text><text class="small" x="296" y="264">POST, GET, PUT, DELETE</text><text class="small" x="296" y="286">5 req/s throttle</text>
+  <path class="arrow" d="M486 240 H544"/>
+  <rect class="box" x="546" y="115" width="282" height="250"/><text class="heading" x="568" y="150">Python Lambda functions</text>
+  <text class="body" x="568" y="186">grp02-task04-create</text><text class="body" x="568" y="220">grp02-task04-read</text><text class="body" x="568" y="254">grp02-task04-update</text><text class="body" x="568" y="288">grp02-task04-delete</text>
+  <text class="small" x="568" y="332">One scoped IAM role per function</text>
+  <path class="arrow" d="M828 240 H887"/>
+  <rect class="box" x="890" y="190" width="260" height="100"/><text class="heading" x="912" y="229">DynamoDB</text><text class="body" x="912" y="256">grp02-task04-items</text>
+  <path class="arrow" d="M684 365 V415"/>
+  <rect class="box" x="550" y="418" width="270" height="82"/><text class="heading" x="572" y="451">CloudWatch Logs</text><text class="body" x="572" y="476">Success and error evidence</text>
+  <text class="small" x="44" y="532">Deployment and cleanup: one CloudFormation stack. No EC2 instances or always-running server.</text>
+</svg>
