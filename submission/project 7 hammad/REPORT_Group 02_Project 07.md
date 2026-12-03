@@ -31,7 +31,7 @@ From `projects/07-cost-and-well-architected-review.md`:
 - [x] AWS Pricing Calculator estimates for three versions of one workload: all On-Demand, On-Demand with Reserved, and a mix using Spot — [§4.1](#41-requirement-1--three-pricing-calculator-estimates)
 - [x] A TCO comparison against running the same workload on-premises — [§4.2](#42-requirement-2--tco-against-on-premises)
 - [x] A review against all six Well-Architected pillars — [§4.3](#43-requirement-3--six-pillar-well-architected-review)
-- [ ] Ranked recommendations with estimated savings
+- [x] Ranked recommendations with estimated savings — [§4.4](#44-requirement-4--ranked-recommendations-with-estimated-savings)
 - [ ] A before and after architecture diagram
 
 ### 4.1 Requirement 1 — three Pricing Calculator estimates
@@ -222,6 +222,50 @@ not. The one NONE confirms the method is discriminating, not broken.
 overview and pillar pages in `screenshots/req-03-wa-*` once the console
 session is available.
 
+### 4.4 Requirement 4 — ranked recommendations with estimated savings
+
+**Framing.** Cost Explorer shows **$0.00 actual spend** for November 2026
+and the budget forecast is 0.059 USD — there is no bill to reduce today.
+So "estimated savings" here means *avoided or modelled* spend: what the
+same workload would cost under the alternatives priced in §4.1 and §4.2,
+and what the Well-Architected findings (36 HIGH / 20 MEDIUM) would cost
+us if left unaddressed once the workload grows. Each recommendation is
+ranked by (saving × confidence) ÷ risk, highest first.
+
+| # | Recommendation | Basis | Estimated saving | Risk / effort |
+|---|---|---|---|---|
+| 1 | **Keep the workload serverless** — Lambda + API Gateway + DynamoDB, not the 2 × t3.medium EC2 baseline | §4.1 V1 vs free tier; §4.2 | **≈ $73/mo (≈ $877/yr)** vs V1; **≈ $973/mo (≈ $11,676/yr)** vs on-prem | None — already implemented |
+| 2 | **Where EC2 is genuinely needed, buy a 3-yr Standard RI (No Upfront) for the steady baseline** — V2 | §4.1 V2 vs V1 | **$21.91/mo ($262.92/yr), 28.4 %** | None — no cash outlay, no interruption |
+| 3 | **Use Spot only for interruptible capacity** (batch, retry, dev/test) — V3 | §4.1 V3 vs V1 | **$25.06/mo ($300.72/yr), 32.5 %** | **High** — 2-min interruption; ranked below RI *despite* the larger headline saving |
+| 4 | **Add cost allocation tags and per-workload attribution** | WA `monitor-usage`, `govern-usage` (HIGH) | **$0 direct**; prevents the exact "bill doubled and we cannot say why" event the CFO raised | Low |
+| 5 | **Keep the cost controls already in place** — budget alert, 1-day log retention, on-demand capacity, teardown after use | WA `evaluate-cost-effort` (the one NONE) | Protects the $0 bill; log retention alone avoids unbounded CloudWatch growth | None — already implemented |
+| 6 | **Enable DynamoDB PITR and CloudWatch alarms before production** | WA `backing-up-data`, `monitor-aws-resources` (HIGH) | **Costs money, does not save it** (~$0.20/GB-month PITR + ~$0.10/alarm) — spend to cut risk | Deliberate trade |
+
+**Why 2 outranks 3.** V3 saves $3.15/mo more than V2, but it buys that
+extra saving by putting half the capacity on interruptible Spot. V2's
+discount comes from a *commitment* (3 years), not from accepting
+interruption, so it delivers 28.4 % with no availability cost. For a
+serving tier the ranking is unambiguous: RI first, Spot only where the
+workload can lose capacity without harm.
+
+**Why 4 and 6 are on a cost list at all.** A FinOps recommendation set
+that only lists things that cut the bill misses the two findings that
+actually generated this brief. Rank 4 is the direct answer to "why did
+the bill double" — without attribution we could not have answered it.
+Rank 6 is included and labelled honestly as a *cost increase*, because
+the review found no backups and no alarms: refusing to spend there to
+protect a $0 bill would be optimising the wrong number.
+
+**Net position.** Recommendations 1, 2 and 5 are already in force or
+cost nothing to adopt; 3 is available but deliberately not taken for the
+serving tier; 4 is a tag change; 6 is a small deliberate spend. Total
+*realisable* saving against the EC2 baseline is **$877/yr (rank 1)**,
+with a further **$262.92/yr (rank 2)** available the day this workload
+is migrated onto EC2 at all.
+
+**Evidence:** `code/evidence/step-02-pricing-calculator-estimates.txt`,
+`step-03-tco-vs-onprem.txt`, `step-04-well-architected-review.txt`.
+
 ## 5. Implementation steps
 
 ### Step 1: Branch and report scaffold
@@ -312,6 +356,23 @@ Two API details worth recording:
 
 Evidence: `code/evidence/step-04-well-architected-review.txt`
 
+### Step 6: Ranked the recommendations and priced them
+
+Pulled Cost Explorer (Nov 2026: $0.00 actual, budget forecast 0.059 USD)
+and ranked six recommendations by saving × confidence ÷ risk, each with a
+ dollar figure traced to §4.1 or §4.2. See §4.4.
+
+The ranking's key judgement: **V2 (On-Demand + Reserved) outranks V3
+(Spot) even though V3 saves $3.15/month more**, because V2's 28.4 %
+comes from a commitment while V3's 32.5 % comes from accepting
+interruptions on half the capacity. Two recommendations (4 and 6) have
+no saving at all — one prevents the exact incident this brief describes,
+the other is an honest cost *increase* for backups and alarms the review
+found missing.
+
+Evidence: Cost Explorer via `GetCostAndUsage`; figures in `step-02`,
+`step-03` and `step-04` evidence files.
+
 ## 6. Testing and results
 
 _TBD._
@@ -324,7 +385,51 @@ _TBD._
 
 **Our answer:**
 
-_TBD._
+**Implement first: rank 2 — buy a 3-year Standard Reserved Instance
+(No Upfront) for any steady-state EC2 baseline.** It saves $262.92 a
+year (28.4 %) against all On-Demand, requires zero cash outlay because
+we chose the No Upfront payment option, and — critically — it gives up
+*nothing*: the instance runs exactly as an On-Demand instance would, it
+just costs less. Every other recommendation on the list either costs
+money (rank 6), needs organisational change we do not control yet (rank
+4), or is already done (ranks 1 and 5). An RI is the only item that is
+pure gain on day one, which is what "implement first" should mean.
+
+If the question means *our actual serverless build* rather than the EC2
+model, the answer is rank 1 — keep it serverless — and there is nothing
+to implement, because it is already the shipped design. That is worth
+saying out loud: sometimes the first recommendation is to stop yourself
+from "improving" a workload that is already the cheapest option.
+
+**Refuse: rank 3 — the Spot mix, even though it is the cheapest of all
+three versions at $52.03/month.** V3 saves $300.72 a year, more than
+V2's $262.92, and on pure spreadsheet arithmetic it wins. We would not
+take it for the serving tier, for three reasons:
+
+1. **The saving is bought with availability.** Half the capacity is
+   interruptible with two minutes' notice. For a CRUD API whose whole
+   value is that a read or write succeeds when the client asks, turning
+   an occasional capacity event into a 500 is a direct hit to the
+   product — and the customer-visible cost of one outage typically
+   exceeds $25 a month.
+2. **The discount is not a guarantee.** The 65 % figure is a
+   *historical average* the calculator quotes for t3.medium. Spot prices
+   move; the discount can be smaller on the day you actually run. The RI
+   discount, by contrast, is contractual for three years.
+3. **The operational cost is real and asymmetric.** Surviving Spot
+   interruption means health checks, capacity rebalancing, and a
+   fallback path — engineering effort that a two-person team does not
+   have, and effort that does not appear in the calculator at all.
+
+The refusal is not absolute. We would happily run rank 3 for workloads
+that can lose capacity without harm — batch jobs, retries, dev/test
+environments — which is exactly how the recommendation is worded in
+§4.4. The principle we are defending is narrower and, we think,
+non-negotiable: **we do not trade away the reliability of a synchronous
+serving path to capture a discount, when a discount of nearly the same
+size is available with no reliability cost at all.** That is the whole
+difference between V2 and V3, and it is why V2 is ranked higher despite
+the smaller number on the invoice.
 
 ## 8. What went wrong
 
