@@ -10,7 +10,7 @@
 
 | Member | Roll No. | GitHub username | Section owned |
 |---|---|---|---|
-| Muhammad Hammad | | muhamad-hammad | Requirements 1–5, Well-Architected review, recommendations |
+| Muhammad Hammad | 23I-0544 | muhamad-hammad | Requirements 1–5, Well-Architected review, recommendations |
 | | | | |
 | | | | |
 | | | | |
