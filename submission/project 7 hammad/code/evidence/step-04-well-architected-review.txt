@@ -1,0 +1,155 @@
+Project 7 - Step 4 evidence: six-pillar Well-Architected review
+===============================================================
+Performed 2026-12-03 against the live AWS Well-Architected Tool in
+account 551362152723, region ap-southeast-2, using the AWS MCP
+sandbox (call_boto3) rather than clicking through the console, so
+every answer and note is reproducible from this file.
+
+WORKLOAD
+  Name        : grp02-p7-serverless-crud-api
+  WorkloadId  : 55a9683754999a19ab714eca5851d265
+  ARN         : arn:aws:wellarchitected:ap-southeast-2:551362152723:
+                workload/55a9683754999a19ab714eca5851d265
+  Description : Project 7 Well-Architected review of the Project 4
+                serverless CRUD API (API Gateway + Lambda + DynamoDB)
+  Environment : PRODUCTION
+  Review owner: i230544@nu.edu.pk
+  Region      : ap-southeast-2
+  Tags        : Project=cs4037-project-07, Group=02, Prefix=grp02-
+
+LENS
+  Alias   : wellarchitected (AWS Well-Architected Framework, AWS official)
+  Version : 2025-02-25
+  Status  : CURRENT
+
+MILESTONE
+  Milestone 1 "Initial six-pillar review 2026-12-03" snapshots the
+  completed review, so the risk counts below are frozen even if the
+  workload is re-answered later.
+
+SCOPE: ALL SIX WORKLOAD PILLARS, EVERY QUESTION
+  57 questions answered, 0 left unanswered.
+  Every answer carries a Notes field citing the concrete evidence
+  (template.json line facts, report sections, screenshots, budget
+  name, Cost Explorer figures) rather than a bare selection.
+
+RESULT: RISK COUNTS PER PILLAR
+  Pillar                    HIGH   MEDIUM   NONE   UNANSWERED
+  ------------------------  -----  -------  -----  ----------
+  Operational Excellence      8       3       0        0
+  Security                    8       3       0        0
+  Reliability                10       3       0        0
+  Performance Efficiency      4       1       0        0
+  Cost Optimization           6       4       1        0
+  Sustainability              0       6       0        0
+  ------------------------  -----  -------  -----  ----------
+  TOTAL                      36      20       1        0
+
+  The single NONE is Cost Optimization / "How do you evaluate the
+  cost of effort?" (qid evaluate-cost-effort), the only question
+  where every applicable best practice was selected: automation for
+  operations - the whole stack is deployed and torn down by
+  CloudFormation CLI rather than manual console work. Verified from
+  ListAnswers: it is the only question with Risk=NONE.
+
+WHY SO MANY HIGH RISKS - READ BEFORE CITING THE NUMBERS
+  The tool's risk is computed from how many of a question's
+  best-practice choices are selected, not from a subjective grade.
+  This workload is a deliberately minimal classroom API: one table,
+  four 128 MB functions, no VPC, no CI/CD, no alarms, no DR plan.
+  It therefore leaves many organisational-level choices unselected
+  (no FinOps team, no threat model, no game days, no data
+  classification scheme), and each of those reads back as HIGH.
+  The honest reading is: HIGH here means "practice not established
+  at the level the framework expects", not "incident about to
+  happen". The report states this explicitly. Selecting every
+  available choice would have been score-padding, not a review.
+
+HOW EACH ANSWER WAS GROUNDED (evidence sources)
+  - submission/project 4 hammad/code/template.json
+      * PAY_PER_REQUEST billing, DeletionPolicy Delete
+      * four roles, each one DynamoDB action + own log group
+      * AuthorizationType NONE on all routes
+      * ThrottlingRateLimit 5 / burst 10
+      * RetentionInDays 1 on all four log groups
+      * no PITR, no alarms, no WAF, no KMS CMK, no VPC
+  - submission/project 4 hammad/REPORT...04.md
+      * sections 5 (steps), 6 (test results), 7 (Defend It),
+        8 (what went wrong = RCA practice), 10 (cleanup),
+        11 (lessons learned), 12 (ownership)
+  - code/test-results.csv (7 measured latencies)
+  - step-01-budget-alert.txt (budget name, thresholds, Cost
+    Explorer 0.00 USD for Nov 2026)
+  - step-02-pricing-calculator-estimates.txt (V1/V2/V3 prices)
+  - step-03-tco-vs-onprem.txt (3-year TCO model)
+
+THE 36 HIGH-RISK QUESTIONS (qid - pillar - question)
+  priorities                      - ops    - How do you determine what your priorities are?
+  ops-model                       - ops    - How do you structure your organization?
+  org-culture                     - ops    - How does your organizational culture support outcomes?
+  observability                   - ops    - How do you implement observability in your workload?
+  ready-to-support                - ops    - How do you know that you are ready to support a workload?
+  workload-observability          - ops    - How do you utilize workload observability?
+  event-response                  - ops    - How do you manage workload and operations events?
+  evolve-ops                      - ops    - How do you evolve operations?
+  securely-operate                - sec    - How do you securely operate your workload?
+  identities                      - sec    - How do you manage identities for people and machines?
+  protect-compute                 - sec    - How do you protect your compute resources?
+  data-classification             - sec    - How do you classify your data?
+  protect-data-rest               - sec    - How do you protect your data at rest?
+  protect-data-transit            - sec    - How do you protect your data in transit?
+  incident-response               - sec    - How do you anticipate, respond to, recover from incidents?
+  application-security            - sec    - How do you incorporate security properties of applications?
+  backing-up-data                 - rel    - How do you back up data?
+  monitor-aws-resources           - rel    - How do you monitor workload resources?
+  testing-resiliency              - rel    - How do you test reliability?
+  tracking-change-management      - rel    - How do you implement change?
+  withstand-component-failures    - rel    - How do you design to withstand component failures?
+  planning-network-topology       - rel    - How do you plan your network topology?
+  planning-for-recovery           - rel    - How do you plan for disaster recovery?
+  mitigate-interaction-failure    - rel    - How do you mitigate interaction failures?
+  service-architecture            - rel    - How do you design your workload service architecture?
+  manage-service-limits           - rel    - How do you manage service quotas and constraints?
+  compute-hardware                - perf   - How do you select and use compute resources?
+  data-management                 - perf   - How do you store, manage, and access data?
+  networking                      - perf   - How do you select and configure networking resources?
+  process-culture                 - perf   - What process supports performance efficiency?
+  cloud-financial-management      - cost   - How do you implement cloud financial management?
+  govern-usage                    - cost   - How do you govern usage?
+  monitor-usage                   - cost   - How do you monitor cost and usage?
+  evaluate-new-services           - cost   - How do you evaluate new services?
+  select-service                  - cost   - How do you evaluate cost when selecting services?
+  manage-demand-resources         - cost   - How do you manage demand, and supply resources?
+
+  Sustainability had ZERO high-risk questions: all six scored
+  MEDIUM, because serverless + pay-per-request + 1-day log
+  retention + full teardown genuinely satisfy many of its choices.
+
+THE 1 NONE (fully satisfied)
+  evaluate-cost-effort - cost: "Perform automation for operations"
+  is the question's only substantive best practice, and it holds:
+  the entire stack is deployed and deleted with
+  `aws cloudformation deploy` / `aws cloudformation delete`
+  (report section 5 steps 3 and 6), so operations effort is
+  automated rather than manual.
+
+  Close runner-up: decomissioning-resources - cost scored MEDIUM
+  (not NONE) with track + process + decommission + data retention
+  selected; evidenced by the grp02-task04 stack deletion
+  (cleanup-stack-deleted.png) and report section 10. Automated
+  decommissioning (the remaining choice) is not implemented - that
+  is what keeps it at MEDIUM.
+
+API OPERATIONS USED (all via aws-mcp call_boto3, ap-southeast-2)
+  CreateWorkload         -> workload 55a9683754999a19ab714eca5851d265
+  ListAnswers (paged)    -> 57 question IDs + full choice lists
+  UpdateAnswer x57       -> 57/57 success, 0 errors, each with Notes
+  GetLensReview          -> risk counts per pillar
+  ListLensReviewImprovements -> 56 improvements (36 HIGH, 20 MEDIUM)
+  CreateMilestone        -> milestone 1 snapshot
+
+CONSOLE EVIDENCE
+  The equivalent console pages (Workload overview, each pillar's
+  review page) are captured in screenshots/ once the AWS console
+  session is available; the API results above are the authoritative
+  record of what the tool computed.

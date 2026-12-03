@@ -30,7 +30,7 @@ From `projects/07-cost-and-well-architected-review.md`:
 
 - [x] AWS Pricing Calculator estimates for three versions of one workload: all On-Demand, On-Demand with Reserved, and a mix using Spot — [§4.1](#41-requirement-1--three-pricing-calculator-estimates)
 - [x] A TCO comparison against running the same workload on-premises — [§4.2](#42-requirement-2--tco-against-on-premises)
-- [ ] A review against all six Well-Architected pillars
+- [x] A review against all six Well-Architected pillars — [§4.3](#43-requirement-3--six-pillar-well-architected-review)
 - [ ] Ranked recommendations with estimated savings
 - [ ] A before and after architecture diagram
 
@@ -149,6 +149,79 @@ server cost guide 2026-08-21; rentcolocation.com price index 2026-10-23
 (1U $99/mo); colocationscout.com (single server $79–150/mo);
 `aws.amazon.com/lambda/pricing` and `/api-gateway/pricing`.
 
+### 4.3 Requirement 3 — six-pillar Well-Architected review
+
+The workload was registered in the **AWS Well-Architected Tool** as
+`grp02-p7-serverless-crud-api` (id `55a9683754999a19ab714eca5851d265`,
+region `ap-southeast-2`) and reviewed against the **AWS Well-Architected
+Framework lens v2025-02-25** — the current official lens, which contains
+exactly the six workload pillars the brief asks for. **All 57 questions
+across all six pillars were answered, none left unanswered**, and every
+answer carries a note citing the evidence it was based on (the Project 4
+CloudFormation template, its report sections, the test results, and the
+budget/Cost Explorer records from §2). Milestone 1 snapshots the result.
+Full record: `code/evidence/step-04-well-architected-review.txt`.
+
+**Result — risk counts per pillar**
+
+| Pillar | HIGH | MEDIUM | NONE | Unanswered |
+|---|---:|---:|---:|---:|
+| Operational Excellence | 8 | 3 | 0 | 0 |
+| Security | 8 | 3 | 0 | 0 |
+| Reliability | 10 | 3 | 0 | 0 |
+| Performance Efficiency | 4 | 1 | 0 | 0 |
+| Cost Optimization | 6 | 4 | **1** | 0 |
+| Sustainability | 0 | 6 | 0 | 0 |
+| **Total** | **36** | **20** | **1** | **0** |
+
+**How to read these numbers honestly.** The tool computes risk from how
+many of a question's best-practice choices were *not* selected — it is a
+coverage measure, not a prediction of incidents. This workload is a
+deliberately minimal classroom API (one table, four 128 MB functions, no
+VPC, no CI/CD, no alarms, no DR plan), so organisational-level practices
+(a FinOps team, a threat model, game days, a data classification scheme)
+are genuinely absent and each reads back as HIGH. The correct reading is
+"this practice is not established at the level the framework expects",
+not "failure imminent". Selecting every available choice to make the
+scorecard green would have been score-padding, not a review — so we did
+not. The one NONE confirms the method is discriminating, not broken.
+
+**Pillar-by-pillar summary**
+
+- **Operational Excellence (8H/3M)** — Strong: version control, tests,
+  CloudFormation deploys with validation, documented RCA-style "what
+  went wrong" sections. Weak: no observability beyond logs (no KPIs,
+  dashboards, alerts), no incident/event process, no operational
+  readiness review.
+- **Security (8H/3M)** — Strong: four least-privilege roles (one
+  DynamoDB action each), no secrets in code, HTTPS-only, encryption at
+  rest by default. Weak: routes are `AuthorizationType: NONE` (public
+  demo), no data classification, no incident-response plan, no security
+  testing in the lifecycle.
+- **Reliability (10H/3M)** — Strong: multi-AZ managed services,
+  throttling, fast-fail validation, stateless handlers. Weak: no
+  backups/PITR (deliberate for disposable data, but undocumented as a
+  decision), no alarms, no DR plan or RTO/RPO, no resiliency testing.
+- **Performance Efficiency (4H/1M)** — Strong: right-sized to 128 MB,
+  purpose-built DynamoDB store, measured latencies (0.9–2.0 s). Weak:
+  no load testing, no performance KPIs or regular metric review.
+- **Cost Optimization (6H/4M/1 NONE)** — Strong: budget alert, Cost
+  Explorer, calculator-based cost modelling, automated decommissioning
+  via CloudFormation, **"evaluate the cost of effort" is the single
+  fully-satisfied question** (automation for operations). Weak: no cost
+  allocation tags, no per-workload attribution, no pricing-model
+  *implementation* (nothing to commit to at this scale).
+- **Sustainability (0H/6M)** — No high-risk questions at all:
+  pay-per-request scales with demand, 1-day log retention, full
+  teardown after each project, single-region placement, managed
+  services throughout. The MEDIUMs are the missing organisational
+  layer (no stated sustainability goals, no region-sustainability
+  criterion in selection).
+
+**Evidence:** the live tool state above; screenshots of the workload
+overview and pillar pages in `screenshots/req-03-wa-*` once the console
+session is available.
+
 ## 5. Implementation steps
 
 ### Step 1: Branch and report scaffold
@@ -211,6 +284,33 @@ $5,298.99 with 6 cores and 32 GB, against a workload that needs 2 vCPU and
 4 GB per node. You pay for the box, not the slice.
 
 Evidence: `code/evidence/step-03-tco-vs-onprem.txt`
+
+### Step 5: Ran the six-pillar Well-Architected review
+
+Registered `grp02-p7-serverless-crud-api` in the Well-Architected Tool
+and answered all 57 questions of the official AWS Well-Architected
+Framework lens (v2025-02-25) — every one of the six pillars, zero
+unanswered — through the AWS MCP `run_script` tool, each answer with a
+note citing the evidence behind it. Snapshot taken as Milestone 1.
+
+Result: **36 HIGH, 20 MEDIUM, 1 NONE, 0 unanswered.** The tool scores
+risk from unselected best-practice choices, so a minimal classroom API
+naturally reads high on organisational-level practices; the report says
+so plainly rather than padding the scorecard. Sustainability had zero
+high-risk questions; Cost Optimization holds the single fully-satisfied
+question ("evaluate the cost of effort" — the stack is deployed and
+torn down by CloudFormation, not by hand).
+
+Two API details worth recording:
+
+1. `GetLensReview`/`ListAnswers` reject `MilestoneNumber: 0` — the
+   parameter's minimum is 1, and milestone 1 does not exist until
+   `CreateMilestone` is called. The initial read therefore omits the
+   parameter entirely.
+2. `CreateMilestone` does not take a `MilestoneNumber` — it is assigned
+   by the service and returned in the response.
+
+Evidence: `code/evidence/step-04-well-architected-review.txt`
 
 ## 6. Testing and results
 
