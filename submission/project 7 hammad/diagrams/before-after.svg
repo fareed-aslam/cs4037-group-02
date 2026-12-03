@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="740" viewBox="0 0 1400 740" role="img" aria-label="Group 02 Project 7 before and after architecture: always-on EC2 baseline versus shipped serverless design">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#47718a"/></marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#c0392b"/></marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#1e8449"/></marker>
+    <style>
+      .bg{fill:#f5f9fc}.panel{fill:#fff;stroke:#b9d0de;stroke-width:2}
+      .box{fill:#fff;stroke:#47718a;stroke-width:2}
+      .title{font:700 25px Arial;fill:#132f46}.sub{font:15px Arial;fill:#315268}
+      .heading{font:700 18px Arial;fill:#153c5b}.body{font:15px Arial;fill:#315268}.small{font:14px Arial;fill:#315268}
+      .beforeH{font:700 20px Arial;fill:#c0392b}.afterH{font:700 20px Arial;fill:#1e8449}
+      .arrow{stroke:#47718a;stroke-width:3;marker-end:url(#arrow);fill:none}
+      .arrowR{stroke:#c0392b;stroke-width:3;marker-end:url(#arrowRed);fill:none}
+      .saveBig{font:700 30px Arial;fill:#1e8449}.saveSml{font:700 16px Arial;fill:#1e8449}
+      .costBad{font:700 24px Arial;fill:#c0392b}.costGood{font:700 24px Arial;fill:#1e8449}
+      .foot{font:14px Arial;fill:#5a7a8f}
+    </style>
+  </defs>
+
+  <rect class="bg" width="1400" height="740"/>
+  <text class="title" x="40" y="48">Group 02 · Project 7 · Before and after: cost-optimised architecture</text>
+  <text class="sub" x="40" y="76">Same workload (Project 4 CRUD API) · region ap-southeast-2 · prices traced to §4.1 and §4.2</text>
+
+  <!-- ================= BEFORE ================= -->
+  <rect class="panel" x="40" y="110" width="590" height="560" rx="14"/>
+  <text class="beforeH" x="64" y="150">BEFORE — as first priced (V1)</text>
+  <text class="small" x="64" y="176">Two always-on servers, procured On-Demand</text>
+
+  <rect class="box" x="70" y="205" width="140" height="80" rx="14"/>
+  <text class="heading" x="90" y="240">HTTP client</text>
+  <text class="body" x="90" y="265">CRUD requests</text>
+
+  <path class="arrowR" d="M210 245 H250"/>
+
+  <rect class="box" x="252" y="180" width="330" height="150" rx="14"/>
+  <text class="heading" x="274" y="216">EC2 × 2 — t3.medium</text>
+  <text class="body" x="274" y="245">On-Demand · 100 % utilised</text>
+  <text class="small" x="274" y="272">Application + database on both nodes</text>
+  <text class="small" x="274" y="296">You manage OS, patches, scaling,</text>
+  <text class="small" x="274" y="318">backups and availability</text>
+
+  <path class="arrowR" d="M417 330 V372"/>
+
+  <rect class="box" x="252" y="374" width="330" height="90" rx="14"/>
+  <text class="heading" x="274" y="410">EBS volumes</text>
+  <text class="small" x="274" y="438">Provisioned and paid for</text>
+  <text class="small" x="274" y="460">whether used or idle</text>
+
+  <rect x="70" y="520" width="512" height="100" rx="14" fill="#fdecea" stroke="#c0392b" stroke-width="2"/>
+  <text class="costBad" x="94" y="562">$77.09 / month · $925.08 / year</text>
+  <text class="small" x="94" y="590">All On-Demand, 2 × t3.medium Sydney (§4.1)</text>
+  <text class="small" x="94" y="612">On-premises equivalent: $977 / month (§4.2)</text>
+
+  <!-- ================= SAVINGS ================= -->
+  <text class="saveBig" x="700" y="330" text-anchor="middle">−$877</text>
+  <text class="saveSml" x="700" y="356" text-anchor="middle">per year</text>
+  <path d="M645 385 H752" stroke="#1e8449" stroke-width="5" marker-end="url(#arrowGreen)" fill="none"/>
+  <text class="saveSml" x="700" y="425" text-anchor="middle">95 % less</text>
+
+  <!-- ================= AFTER ================= -->
+  <rect class="panel" x="770" y="110" width="590" height="560" rx="14"/>
+  <text class="afterH" x="794" y="150">AFTER — as actually shipped</text>
+  <text class="small" x="794" y="176">Serverless, pay per request, nothing idle</text>
+
+  <rect class="box" x="790" y="205" width="140" height="80" rx="14"/>
+  <text class="heading" x="810" y="240">HTTP client</text>
+  <text class="body" x="810" y="265">CRUD requests</text>
+
+  <path class="arrow" d="M930 245 H958"/>
+
+  <rect class="box" x="960" y="185" width="158" height="120" rx="14"/>
+  <text class="heading" x="978" y="220">API Gateway</text>
+  <text class="body" x="978" y="248">HTTP API</text>
+  <text class="small" x="978" y="274">5 req/s throttle</text>
+  <text class="small" x="978" y="296">HTTPS only</text>
+
+  <path class="arrow" d="M1118 245 H1148"/>
+
+  <rect class="box" x="1150" y="155" width="200" height="175" rx="14"/>
+  <text class="heading" x="1168" y="190">Lambda × 4</text>
+  <text class="body" x="1168" y="218">128 MB each</text>
+  <text class="small" x="1168" y="244">One CRUD operation each</text>
+  <text class="small" x="1168" y="268">One scoped IAM role each</text>
+  <text class="small" x="1168" y="292">Scales 0 → demand</text>
+  <text class="small" x="1168" y="316">Python 3.12</text>
+
+  <path class="arrow" d="M1250 330 V372"/>
+
+  <rect class="box" x="1150" y="374" width="180" height="86" rx="14"/>
+  <text class="heading" x="1168" y="408">DynamoDB</text>
+  <text class="small" x="1168" y="434">On-demand · encrypted</text>
+  <text class="small" x="1168" y="456">no idle capacity</text>
+
+  <path class="arrow" d="M1192 330 C1160 352 1108 354 1046 372"/>
+
+  <rect class="box" x="960" y="374" width="158" height="86" rx="14"/>
+  <text class="heading" x="978" y="408">CloudWatch Logs</text>
+  <text class="small" x="978" y="434">1-day retention</text>
+  <text class="small" x="978" y="456">error evidence</text>
+
+  <rect x="790" y="520" width="540" height="100" rx="14" fill="#eafaf1" stroke="#1e8449" stroke-width="2"/>
+  <text class="costGood" x="814" y="562">$0.00 / month in free tier</text>
+  <text class="small" x="814" y="590">≈ $4 / month once the free tier lapses (§4.2)</text>
+  <text class="small" x="814" y="612">Budget alert armed before any build · Cost Explorer $0.00 actual</text>
+
+  <text class="foot" x="40" y="712">Before = §4.1 V1 (2 × t3.medium On-Demand, $77.09/mo) · After = the shipped serverless stack (§4.2, ≈$4/mo after free tier).</text>
+  <text class="foot" x="40" y="732">Savings ≈ $877/yr = $925.08 − ($4 × 12). Recommendation rank 1 in §4.4. Diagrams saved to submission/project 7 hammad/diagrams/.</text>
+</svg>

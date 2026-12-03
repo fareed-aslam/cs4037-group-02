@@ -22,7 +22,27 @@ _TBD — written once the evidence is collected._
 
 ## 3. Architecture
 
-_TBD — before and after diagrams in `diagrams/`._
+The diagram below shows the same workload twice: the way it was first
+priced for this project (two always-on EC2 instances, all On-Demand —
+§4.1 V1) and the way it was actually shipped (serverless, pay per
+request — Project 4's stack). The figures on it are traced to §4.1 and
+§4.2, and the −$877/year is recommendation rank 1 in §4.4.
+
+![Before and after: cost-optimised architecture](diagrams/before-after.png)
+
+- SVG source: [`diagrams/before-after.svg`](diagrams/before-after.svg)
+  (the PNG is rendered from it, so the two can never drift apart)
+- **Before** — 2 × `t3.medium` On-Demand, 100 % utilisation, EBS
+  provisioned whether used or idle: **$77.09/month, $925.08/year**, or
+  **$977/month** if run on-premises (§4.2).
+- **After** — API Gateway → 4 × Lambda (128 MB) → DynamoDB on-demand,
+  with 1-day CloudWatch log retention: **$0.00/month in the free tier**,
+  ≈$4/month once the free tier lapses. The budget alert was armed before
+  anything was built, and Cost Explorer confirms $0.00 actual spend.
+- The only structural change is *procurement and scaling*, not function:
+  both sides run the same CRUD API in `ap-southeast-2`. What disappears
+  in the AFTER panel is everything the owner has to manage — OS, patches,
+  scaling, backups, availability — and everything paid for while idle.
 
 ## 4. Requirements and evidence
 
@@ -32,7 +52,7 @@ From `projects/07-cost-and-well-architected-review.md`:
 - [x] A TCO comparison against running the same workload on-premises — [§4.2](#42-requirement-2--tco-against-on-premises)
 - [x] A review against all six Well-Architected pillars — [§4.3](#43-requirement-3--six-pillar-well-architected-review)
 - [x] Ranked recommendations with estimated savings — [§4.4](#44-requirement-4--ranked-recommendations-with-estimated-savings)
-- [ ] A before and after architecture diagram
+- [x] A before and after architecture diagram — [§3](#3-architecture)
 
 ### 4.1 Requirement 1 — three Pricing Calculator estimates
 
