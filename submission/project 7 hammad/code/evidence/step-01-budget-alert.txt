@@ -1,0 +1,40 @@
+Project 7 - Step 1 evidence: budget alert verified BEFORE any build
+=================================================================
+Verified via AWS MCP run_script (budgets:DescribeBudgets,
+budgets:DescribeNotificationsForBudget,
+budgets:DescribeSubscribersForNotification, ce:GetCostAndUsage)
+on 2026-12-03, account 551362152723, profile aws-project.
+
+BUDGET
+  Name        : T02-Muhammad-Hammad-1USD-Monthly
+  Type        : COST
+  Time unit   : MONTHLY
+  Limit       : 1.00 USD
+  Period      : 2026-11-01 -> 2087-06-15
+  Actual      : 0.00 USD
+  Forecast    : 0.059 USD
+  Health      : HEALTHY
+  Last updated: 2026-12-03T08:13:30Z
+
+ALERT (notification)
+  Type                : FORECASTED
+  Condition           : GREATER_THAN 100 %
+  State               : OK
+  Subscriber type     : EMAIL
+  Subscriber address  : i230544@nu.edu.pk
+
+COST EXPLORER - November 2026 (UnblendedCost, by SERVICE)
+  All services 0.00 USD. Services observed with usage records:
+  AWS CloudFormation, AWS Glue, AWS Key Management Service, AWS Lambda,
+  AWS Secrets Manager, Amazon API Gateway, Amazon DynamoDB,
+  EC2 - Other, Amazon Elastic Compute Cloud - Compute,
+  Amazon Relational Database Service, Amazon Simple Notification Service,
+  Amazon Simple Queue Service, Amazon Simple Storage Service,
+  Amazon Virtual Private Cloud, AmazonCloudWatch, Tax
+  Estimated = false (finalised figures).
+
+CONCLUSION
+  The cost rules in README.md require a budget alert before building.
+  One already exists and is healthy with a confirmed email subscriber,
+  so no new budget was created. Nothing has been created for Project 7
+  yet, so cleanup scope for this project is currently empty.

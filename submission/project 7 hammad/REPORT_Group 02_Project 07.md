@@ -38,6 +38,25 @@ From `projects/07-cost-and-well-architected-review.md`:
 
 ### Step 1: Branch and report scaffold
 
+Created `muhamad-hammad/project-07` off `main` and the
+`submission/project 7 hammad/` tree (`code/`, `diagrams/`, `screenshots/`),
+mirroring how Projects 4 and 5 are laid out in this repository.
+
+### Step 2: Budget alert verified before any build
+
+`README.md` requires an AWS budget alert before any resource is created.
+Verified with the AWS MCP `run_script` tool rather than the console:
+
+- Budget `T02-Muhammad-Hammad-1USD-Monthly`, 1.00 USD/month, `HEALTHY`
+- Actual spend 0.00 USD, forecast 0.059 USD
+- Alert `FORECASTED > 100 %`, state `OK`, email subscriber confirmed
+- Cost Explorer for November 2026 returns 0.00 USD for every service
+
+Evidence: `code/evidence/step-01-budget-alert.txt`
+
+No new budget was created — a healthy, subscribed alert already existed,
+so the requirement was met without duplicating resources.
+
 ## 6. Testing and results
 
 _TBD._
