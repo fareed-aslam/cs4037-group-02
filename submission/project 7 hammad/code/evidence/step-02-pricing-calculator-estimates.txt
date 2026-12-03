@@ -1,0 +1,114 @@
+Project 7 - Step 2 evidence: three AWS Pricing Calculator estimates
+===================================================================
+Built live in the public AWS Pricing Calculator (https://calculator.aws/)
+with Playwright on 2026-12-03. No AWS resources were provisioned; the
+calculator is an estimating tool only and costs nothing.
+
+NOTE ON THE URL
+  The calculator moved from calculator.aws.amazon.com (no longer
+  resolvable) to calculator.aws.amazon.com's successor https://calculator.aws/ .
+
+COMMON ASSUMPTIONS (all three versions)
+  Region              : Asia Pacific (Sydney) ap-southeast-2  (matches the
+                        region the group's real workloads run in)
+  Service             : Amazon EC2
+  Instance            : t3.medium (2 vCPU, 4 GiB), Linux, shared tenancy
+  On-Demand list price: 0.0528 USD/hour  ->  0.0528 x 730 h = 38.544 USD/month
+  Workload            : consistent, 100% utilised
+  Data transfer       : none selected (0 TB)
+  EBS / monitoring    : not added, so only compute is compared
+  Workload modelled   : the Project 4 CRUD API reimplemented on two EC2
+                        nodes, so that Reserved Instances and Spot (which
+                        only exist for EC2) can be compared like for like.
+                        The real build is serverless - see the TCO section.
+
+-----------------------------------------------------------------
+VERSION 1 - ALL ON-DEMAND
+-----------------------------------------------------------------
+  Description : grp02-p7 V1 - all On-Demand
+  Config      : 2 x t3.medium, On-Demand, 100% utilised
+  Upfront     : 0.00 USD
+  Monthly     : 77.09 USD
+  12 months   : 925.08 USD
+  Share link  : https://calculator.aws/#/estimate?id=4a87c86cd266768cd6b1815e5602a24c4ff4edd3
+  Screenshots : req-01-v1-estimate-summary.png
+                req-01-v1-services-table.png
+                req-01-v1-ondemand-share-link.png
+
+-----------------------------------------------------------------
+VERSION 2 - ON-DEMAND WITH RESERVED
+-----------------------------------------------------------------
+  Description : grp02-p7 V2 - On-Demand + Reserved (part 1: On-Demand)
+                grp02-p7 V2 - On-Demand + Reserved (part 2: Reserved)
+  Config      : 1 x t3.medium On-Demand          38.54 USD/month
+                1 x t3.medium Standard Reserved
+                   3 year, No Upfront            16.64 USD/month
+  Upfront     : 0.00 USD   (No Upfront payment option, so no cash outlay)
+  Monthly     : 55.18 USD
+  12 months   : 662.16 USD
+  Share link  : https://calculator.aws/#/estimate?id=ff9c79e3015352e3f8fdd67c5d71cb733fb4cab6
+  Screenshots : req-02-v2-estimate-summary.png
+                req-02-v2-services-table.png
+                req-02-v2-ondemand-reserved-share-link.png
+
+  Rationale   : the steady-state baseline rides on a 3-year Standard RI
+                (cheapest committed rate) while the peak half stays
+                On-Demand so it can be dropped at any time.
+
+-----------------------------------------------------------------
+VERSION 3 - MIX USING SPOT
+-----------------------------------------------------------------
+  Description : grp02-p7 V3 - On-Demand + Spot (part 1: On-Demand)
+                grp02-p7 V3 - On-Demand + Spot (part 2: Spot)
+  Config      : 1 x t3.medium On-Demand          38.54 USD/month
+                1 x t3.medium Spot, 65% discount 13.49 USD/month
+  Upfront     : 0.00 USD
+  Monthly     : 52.03 USD
+  12 months   : 624.36 USD
+  Share link  : https://calculator.aws/#/estimate?id=036b70c60cde374b7e8f5c6b9fd5769b1d39a059
+  Screenshots : req-03-v3-estimate-summary.png
+                req-03-v3-services-table.png
+                req-03-v3-ondemand-spot-share-link.png
+
+  Spot maths   : 1 x 0.0528 x 730 = 38.544 USD
+                 38.544 - (38.544 x 0.65) = 13.4904 USD/month
+                 The calculator states "The historical average discount for
+                 t3.medium is 65%"; that 65% was entered explicitly.
+
+-----------------------------------------------------------------
+COMPARISON
+-----------------------------------------------------------------
+  Version                  Monthly    12 months    vs V1/mo    vs V1/yr
+  -----------------------  ---------  -----------  ----------  ----------
+  V1 all On-Demand           77.09       925.08          -           -
+  V2 On-Demand + Reserved    55.18       662.16     -21.91      -262.92
+                            (-28.4 %)
+  V3 On-Demand + Spot        52.03       624.36     -25.06      -300.72
+                            (-32.5 %)
+
+  V2 and V3 are both cheaper than V1. V3 is the cheapest overall but gives
+  up the interruption guarantee on half its capacity.
+
+-----------------------------------------------------------------
+TOOLING QUIRK WORTH RECORDING
+-----------------------------------------------------------------
+The Spot panel's "Assume percentage discount for my estimate" field is
+pre-filled with the value -1. The calculator applies that literally, so it
+computed a NEGATIVE discount and produced 38.93 USD/month - i.e. MORE than
+On-Demand:
+
+    Spot discount: -1/100 = -0.01
+    38.544 - (38.544 x -0.01) = 38.929440 USD
+
+Overwriting the field with 65 produced the correct figure:
+
+    Spot discount: 65/100 = 0.65
+    38.544 - (38.544 x 0.65) = 13.490400 USD
+
+Anyone reproducing these estimates must set that field explicitly rather
+than trusting the default.
+
+-----------------------------------------------------------------
+COST INCURRED
+-----------------------------------------------------------------
+ 0.00 USD. Estimates are free; nothing was launched in the account.
