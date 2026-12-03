@@ -112,6 +112,20 @@ From `projects/07-cost-and-well-architected-review.md`:
 - [x] Ranked recommendations with estimated savings — [§4.4](#44-requirement-4--ranked-recommendations-with-estimated-savings)
 - [x] A before and after architecture diagram — [§3](#3-architecture)
 
+**On Trusted Advisor** (listed in the brief's services line "where
+available"): it is **not available in this account**. Both
+`trustedadvisor:ListChecks` and `trustedadvisor:ListRecommendations`
+return `AccessDeniedException` with an explicit **deny in a service
+control policy** attached to the management account
+(`arn:aws:organizations::937509584633:policy/o-0kbbftj7sk/service_control_policy/p-sh7ow773`).
+This is an organisation-level policy we do not administer, so no
+workaround exists from inside the account. The equivalent coverage was
+taken from the **Well-Architected Tool** (§4.3), which reviews the same
+cost, security, reliability, performance and resilience grounds and —
+unlike the free tier of Trusted Advisor — covers all six pillars. The
+attempt and its exact error are recorded in
+`code/evidence/step-06-trusted-advisor-unavailable.txt`.
+
 ### 4.1 Requirement 1 — three Pricing Calculator estimates
 
 All three estimates were built live in the public AWS Pricing Calculator
@@ -515,14 +529,15 @@ what it claims to be. Each check below either passed or was fixed.
 | 11 | No billable resource exists in the account | `call_boto3` inventory of every billable service + Cost Explorer by service, Jun–Nov 2026 | **PASS** — 0 across EC2, EBS, EIPs, NAT, LBs, ASGs, RDS, Lambda, DynamoDB, S3, CloudFormation; Cost Explorer 0.00 USD for all 17 services |
 | 12 | The before/after diagram renders correctly | Rendered SVG → PNG and inspected | **FAIL → fixed** — text overflowed the Lambda box; box widened and re-rendered at 2100 × 1110 |
 | 13 | All 17 screenshots are genuinely different images | SHA-256 over `screenshots/*.png` | **PASS** — 17 files, 17 distinct hashes (a repeat of the §8.3 class of failure) |
+| 14 | Trusted Advisor, listed in the brief "where available", is actually usable here | Called `ListChecks` and `ListRecommendations` | **PASS (negative)** — both denied by an explicit SCP deny from the management account; recorded rather than silently omitted, and the Well-Architected Tool used instead (§4) |
 
-**Summary: 11 of 13 passed first time; 2 failed and were corrected.**
+**Summary: 12 of 14 passed first time; 2 failed and were corrected.**
 Both failures were caught by *checking the artefact rather than trusting
 the tool* — hashing the screenshots, and reading the calculator's own
 "Show calculations" panel. Neither would have been visible from the
 totals alone, and both would have shipped a wrong number into the report.
 
-**Evidence:** `code/evidence/step-01` … `step-05`, the 17 files in
+**Evidence:** `code/evidence/step-01` … `step-06`, the 17 files in
 `screenshots/`, and `diagrams/before-after.png`.
 
 ## 7. Defend It

@@ -1,0 +1,88 @@
+STEP 06 - TRUSTED ADVISOR: ATTEMPTED, NOT AVAILABLE
+Date: 2026-12-04
+Account: 551362152723
+Region: ap-southeast-2
+Method: AWS MCP call_boto3 (no AWS CLI, no shell)
+
+
+1. WHY THIS WAS ATTEMPTED
+------------------------------------------------------------------------
+The brief's services line reads:
+
+  "AWS services: AWS Pricing Calculator, Well-Architected Tool,
+   Trusted Advisor (where available), Cost Explorer"
+
+Trusted Advisor was therefore tried before being reported as
+unavailable. "Where available" is the brief's own qualifier, but the
+claim is recorded here with the exact error rather than asserted.
+
+
+2. WHAT WAS CALLED AND WHAT CAME BACK
+------------------------------------------------------------------------
+  call_boto3("trustedadvisor", "ListChecks", {})
+
+    ClientError: An error occurred (AccessDeniedException) when calling
+    the ListChecks operation: User:
+    arn:aws:sts::551362152723:assumed-role/AccountFullAccessRole/54084408-1031-7085-2aa7-94791e5db34b
+    is not authorized to perform: trustedadvisor:ListChecks on
+    resource: * with an explicit deny in a service control policy:
+    arn:aws:organizations::937509584633:policy/o-0kbbftj7sk/service_control_policy/p-sh7ow773
+
+  call_boto3("trustedadvisor", "ListRecommendations", {})
+
+    ClientError: An error occurred (AccessDeniedException) when calling
+    the ListRecommendations operation: [same user, same explicit deny,
+    same SCP arn]
+
+
+3. READING THE ERROR
+------------------------------------------------------------------------
+This is not a support-plan limitation and not a missing IAM policy on
+our side. Two details make that clear:
+
+  - The message says "explicit deny". An explicit deny always wins over
+    any allow, so no amount of extra IAM permission inside the account
+    can lift it.
+  - The deny lives in a service control policy under
+    aws:organizations::937509584633 - the MANAGEMENT account of the
+    organization this account belongs to. SCPs are set centrally by the
+    organization administrator, not by a member account.
+
+Conclusion: Trusted Advisor is administratively unavailable in this
+account. There is no legitimate workaround from inside, and none was
+attempted beyond reading the error.
+
+
+4. WHAT WAS USED INSTEAD
+------------------------------------------------------------------------
+The Well-Architected Tool (section 4.3) covers the same ground the
+brief wants Trusted Advisor for, and more:
+
+  - Cost optimization: 11 questions, all answered, 6 HIGH / 4 MEDIUM /
+    1 NONE - cost visibility, usage against need, pricing models,
+    unplanned costs, cost of effort.
+  - Security: 11 questions, 8 HIGH / 3 MEDIUM.
+  - Reliability: 13 questions, 10 HIGH / 3 MEDIUM.
+  - Performance efficiency: 5 questions, 4 HIGH / 1 MEDIUM.
+  - Operational excellence: 11 questions, 8 HIGH / 3 MEDIUM.
+  - Sustainability: 6 questions, 0 HIGH / 6 MEDIUM.
+
+Total 57/57 answered, 0 unanswered. Unlike the free tier of Trusted
+Advisor - which exposes only a handful of checks - the Well-Architected
+Tool gave full coverage of all six pillars, which is what the brief's
+requirement (3) actually asks for.
+
+
+5. WHAT THIS COST
+------------------------------------------------------------------------
+Nothing. Both calls were rejected before reaching the service, so no
+Trusted Advisor checks ran, no findings were fetched, and no charge is
+possible. Trusted Advisor pricing (Business/Enterprise support plan, or
+pay-per-check above the free tier) is therefore irrelevant to this
+project's $0.00 spend.
+
+
+6. REPORT LOCATION
+------------------------------------------------------------------------
+  REPORT section 4, paragraph immediately after the requirements
+  checklist: "On Trusted Advisor ... not available in this account".
