@@ -620,7 +620,8 @@ Spot discount: -1/100 = -0.01
 A negative discount *increases* the price, so V3 came out at 38.93 USD
 against On-Demand's 38.54 USD — nonsense for spare capacity. The same panel
 states "The historical average discount for t3.medium is 65 %", so entering
-65 explicitly gave the correct 33.5 % reduction (13.49 USD). Diagnosis:
+65 explicitly gave the correct 13.49 USD — 35 % of On-Demand, i.e. the
+65 % reduction the field asked for. Diagnosis:
 opening the "Show calculations" disclosure instead of trusting the total.
 Cost: no money, but it would have silently produced a wrong answer in the
 report.
