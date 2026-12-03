@@ -1,0 +1,44 @@
+LOAD START: 2026-12-03 17:32:52 UTC
+This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking ticket-alb-1665776870.us-east-1.elb.amazonaws.com (be patient)
+
+
+Server Software:        BaseHTTP/0.6
+Server Hostname:        ticket-alb-1665776870.us-east-1.elb.amazonaws.com
+Server Port:            80
+
+Document Path:          /
+Document Length:        49 bytes
+
+Concurrency Level:      40
+Time taken for tests:   720.002 seconds
+Complete requests:      44826
+Failed requests:        0
+Total transferred:      8337636 bytes
+HTML transferred:       2196474 bytes
+Requests per second:    62.26 [#/sec] (mean)
+Time per request:       642.486 [ms] (mean)
+Time per request:       16.062 [ms] (mean, across all concurrent requests)
+Transfer rate:          11.31 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        1    1   0.9      1      59
+Processing:   104  641 610.0    316    2561
+Waiting:      104  641 610.0    316    2561
+Total:        104  642 610.1    317    2562
+
+Percentage of the requests served within a certain time (ms)
+  50%    317
+  66%    582
+  75%   1395
+  80%   1465
+  90%   1585
+  95%   1662
+  98%   1814
+  99%   2104
+ 100%   2562 (longest request)
+LOAD END:   2026-12-03 17:44:52 UTC

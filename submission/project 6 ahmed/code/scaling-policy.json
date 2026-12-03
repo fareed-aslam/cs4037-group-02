@@ -1,0 +1,30 @@
+{
+    "ScalingPolicies": [
+        {
+            "AutoScalingGroupName": "ticket-asg",
+            "PolicyName": "ticket-cpu-50",
+            "PolicyARN": "arn:aws:autoscaling:us-east-1:134604471049:scalingPolicy:18505a2e-17aa-453d-b79c-340f77187c06:autoScalingGroupName/ticket-asg:policyName/ticket-cpu-50",
+            "PolicyType": "TargetTrackingScaling",
+            "StepAdjustments": [],
+            "EstimatedInstanceWarmup": 120,
+            "Alarms": [
+                {
+                    "AlarmName": "TargetTracking-ticket-asg-AlarmHigh-859d41f0-5c4d-4569-ae74-657625991cb9",
+                    "AlarmARN": "arn:aws:cloudwatch:us-east-1:134604471049:alarm:TargetTracking-ticket-asg-AlarmHigh-859d41f0-5c4d-4569-ae74-657625991cb9"
+                },
+                {
+                    "AlarmName": "TargetTracking-ticket-asg-AlarmLow-b168605e-fb83-41d9-8f11-bc8267ae0ea7",
+                    "AlarmARN": "arn:aws:cloudwatch:us-east-1:134604471049:alarm:TargetTracking-ticket-asg-AlarmLow-b168605e-fb83-41d9-8f11-bc8267ae0ea7"
+                }
+            ],
+            "TargetTrackingConfiguration": {
+                "PredefinedMetricSpecification": {
+                    "PredefinedMetricType": "ASGAverageCPUUtilization"
+                },
+                "TargetValue": 50.0,
+                "DisableScaleIn": false
+            },
+            "Enabled": true
+        }
+    ]
+}

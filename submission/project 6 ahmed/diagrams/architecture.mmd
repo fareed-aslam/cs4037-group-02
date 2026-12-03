@@ -1,0 +1,10 @@
+flowchart LR
+  U["CloudShell<br/>Apache Bench load test<br/>40 users, 12 min"] -->|HTTP 80| ALB["Application Load Balancer<br/>ticket-alb (2+ AZs)"]
+  ALB --> TG["Target group ticket-tg<br/>health check /health"]
+  subgraph ASG["Auto Scaling group ticket-asg (min 1, max 4)"]
+    E["EC2 t3.micro instances<br/>from launch template ticket-lt"]
+  end
+  TG --> E
+  E -->|CPU metrics, 1 min| CW["CloudWatch metrics and alarms"]
+  CW -->|target tracking, CPU 50%| P["Scaling policy"]
+  P -->|add or remove instances| ASG
