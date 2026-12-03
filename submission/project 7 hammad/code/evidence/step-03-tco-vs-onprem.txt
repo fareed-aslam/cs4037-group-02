@@ -1,0 +1,134 @@
+Project 7 - Step 3 evidence: TCO vs on-premises
+================================================
+Modelled 2026-12-03 from published prices. Nothing was purchased; this is a
+comparison, not a transaction.
+
+SCOPE
+  The same workload as the three Pricing Calculator versions: the Project 4
+  CRUD API running on two nodes. Two nodes rather than one because the AWS
+  estimates use 2 x t3.medium and a single on-prem box would have no
+  redundancy, so the comparison would be apples-to-oranges.
+
+  Three-year window, to match the 3-year Reserved Instance term used in
+  estimate V2.
+
+-----------------------------------------------------------------
+ON-PREMISES (3 years, cash basis)
+-----------------------------------------------------------------
+ #  Line item          Basis                                                  3-yr cost
+ -- ------------------ ------------------------------------------------------ ---------
+ 1  Server hardware    2 x Dell PowerEdge R360 1U @ USD 5,298.99 each         10,598
+                      (Xeon E-2436, 32 GB, 2 TB, 1-yr basic support)
+                      Source: dell.com 1U server listing, checked 2026-12-03
+ 2  Hardware support   Extend to 3-yr next-business-day = 30 % of hardware      3,179
+ 3  Colocation         2 x 1U slot @ USD 99/month                              7,128
+                      (1 Gb/s uplink, /29, 1 hr remote hands, 1 A power
+                       included). Published list price, GigeNET Chicago,
+                       captured 2026-10-23. Market range for a single
+                       server is USD 59-150/month.
+ 4  Metered power      USD 25/month allowance above the included 1 A            900
+                      (PUE and draw above allocation)
+ 5  Network extras     USD 25/month (secondary cross-connect, burst            900
+                      bandwidth)
+ 6  Operations         0.05 FTE = ~2 hours/week = 104 h/yr @ USD 40/h        12,480
+    labour            (patching, monitoring, backups, incidents, capacity)
+                                                                                   ----------
+    TOTAL (3 years)                                                                     35,185
+    Monthly equivalent (÷ 36)                                                             977
+                                                                                   ==========
+
+  Excluding operations labour: 22,705 over 3 years = 631/month.
+
+  WHY ON-PREM IS STRUCTURALLY EXPENSIVE AT THIS SIZE
+  You cannot buy 2 vCPU / 4 GB. The cheapest 1U Dell lists at USD 5,298.99
+  with 6 cores and 32 GB - roughly 6x the CPU and 8x the RAM the workload
+  actually needs, paid for regardless of use. Cloud prices the slice; on-prem
+  prices the box. That granularity gap is the single biggest driver of the
+  difference below, and it is worst exactly where the workload is smallest.
+
+  SENSITIVITY - 5 YEARS (hardware life, so capex amortises further)
+    Hardware            10,598
+    Support (5 yr)       5,299
+    Colocation (60 mo)  11,880
+    Power (60 mo)        1,500
+    Network (60 mo)      1,500
+    Labour (5 yr)       20,800
+    TOTAL               51,577  =  860/month
+  The conclusion does not depend on the window chosen.
+
+-----------------------------------------------------------------
+AWS OVER THE SAME 3 YEARS
+-----------------------------------------------------------------
+  Option                              Monthly     3-year     With ops*   On-prem is
+                                                                      -------------
+  V1 all On-Demand                     77.09     2,775        7,767        4.5x
+  V2 On-Demand + Reserved              55.18     1,986        6,978        5.0x
+  V3 On-Demand + Spot                  52.03     1,873        6,865        5.1x
+  Actual serverless build (below)    ~0-3.70        ~0-133    ~4,992-5,125  6.9-7.1x
+  On-premises                                        35,185       35,185       1.0x
+
+  * "With ops" adds 0.02 FTE of operations labour (1 h/week, ~USD 4,992 over
+    3 years) to the AWS figure, because running EC2 is not zero-effort
+    either. This is deliberately included so the comparison is not rigged:
+    even granting AWS a cheaper-but-nonzero operations load, on-prem costs
+    about 5x more.
+
+  On-prem (35,185) vs AWS V2 with ops (6,978) = USD 28,207 saved over
+  three years, an 80 % reduction.
+
+-----------------------------------------------------------------
+THE BUILD WE ACTUALLY SHIPPED IS CHEAPER STILL
+-----------------------------------------------------------------
+Project 4's API is serverless (Lambda + API Gateway + DynamoDB), not EC2.
+Published AWS prices, checked 2026-12-03:
+
+  API Gateway REST  : USD 3.50 per million API calls
+                      Free tier: 1 million calls/month for 12 months
+  Lambda requests   : USD 0.20 per million requests
+                      Free tier: 1 million requests/month
+  Lambda duration   : free tier 400,000 GB-seconds/month
+                      (1M calls x 128 MB x 200 ms = 25,600 GB-s, so the
+                       free tier covers it 15x over)
+  DynamoDB          : free tier 25 GB storage, 25 WCU + 25 RCU provisioned
+
+  At 1 million requests/month:
+      API Gateway   1M x 3.50   =  3.50   -> 0.00 in free tier
+      Lambda reqs   1M x 0.20   =  0.20   -> 0.00 in free tier
+      Lambda time   25,600 GB-s =  ~0.43  -> 0.00 in free tier
+      DynamoDB                            -> 0.00 in free tier
+                                            -------
+      Beyond free tier, steady state  ~ 3.70-5.00 per month
+
+  So the workload that costs USD 977/month to run on-premises costs
+  USD 0.00 in the AWS free tier and roughly USD 4/month once the free tier
+  lapses.
+
+  Cost Explorer for November 2026 confirms USD 0.00 actual spend across
+  every service in account 551362152723 (see step-01-budget-alert.txt).
+
+-----------------------------------------------------------------
+WHAT WOULD CHANGE THE ANSWER
+-----------------------------------------------------------------
+  On-prem only wins if:
+    - the workload is large and steady enough to keep 2 servers busy
+      (typically >70 % sustained utilisation), AND
+    - operations labour is already sunk (existing staff with spare capacity),
+      AND
+    - the hardware can be re-used for something else at end of life.
+  None of those hold for a small student-built CRUD API, which is why the
+  recommendation in the report is to stay serverless.
+
+-----------------------------------------------------------------
+SOURCES
+-----------------------------------------------------------------
+  - dell.com 1U PowerEdge listing (R360 USD 5,298.99), checked 2026-12-03
+  - pcserverandparts.com, "How Much Does a Server Cost in 2026?", 2026-08-21
+    (1U rack new from USD 6,634; refurb 1U from USD 952)
+  - rentcolocation.com price index, checked 2026-10-23 (1U USD 99/mo,
+    published Chicago list price)
+  - colocationscout.com, "Server Colocation Cost 2026" (single server
+    USD 79-150/month)
+  - coloprice.com / CBRE Global Data Center Trends 2026 (wholesale
+    USD 196/kW/month, primary North American markets)
+  - aws.amazon.com/lambda/pricing and aws.amazon.com/api-gateway/pricing,
+    checked 2026-12-03

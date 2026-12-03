@@ -29,7 +29,7 @@ _TBD — before and after diagrams in `diagrams/`._
 From `projects/07-cost-and-well-architected-review.md`:
 
 - [x] AWS Pricing Calculator estimates for three versions of one workload: all On-Demand, On-Demand with Reserved, and a mix using Spot — [§4.1](#41-requirement-1--three-pricing-calculator-estimates)
-- [ ] A TCO comparison against running the same workload on-premises
+- [x] A TCO comparison against running the same workload on-premises — [§4.2](#42-requirement-2--tco-against-on-premises)
 - [ ] A review against all six Well-Architected pillars
 - [ ] Ranked recommendations with estimated savings
 - [ ] A before and after architecture diagram
@@ -79,6 +79,76 @@ availability — which is why it is the recommendation carried into §4.4.
 — each version has a totals screenshot, a services-table screenshot showing
 the `grp02-p7` description, and a screenshot of its share link.
 
+### 4.2 Requirement 2 — TCO against on-premises
+
+Full model with sources: `code/evidence/step-03-tco-vs-onprem.txt`.
+Three-year window, to match the 3-year Reserved Instance term in V2. Two
+nodes, so the on-prem side has the same redundancy as the AWS side.
+
+**On-premises, 3 years (cash basis)**
+
+| # | Line item | Basis | 3-year cost |
+|---|---|---|---|
+| 1 | Server hardware | 2 × Dell PowerEdge R360 1U @ $5,298.99 | $10,598 |
+| 2 | Hardware support | 3-yr NBD = 30 % of hardware | $3,179 |
+| 3 | Colocation | 2 × 1U @ $99/mo (1 A power + 1 Gb/s included) | $7,128 |
+| 4 | Metered power allowance | $25/mo above the included 1 A | $900 |
+| 5 | Network extras | $25/mo (secondary cross-connect, bursts) | $900 |
+| 6 | Operations labour | 0.05 FTE (≈ 2 h/week) @ $40/h | $12,480 |
+| | **Total** | | **$35,185** |
+| | **Monthly equivalent** | ÷ 36 | **$977/mo** |
+
+Excluding labour the figure is $22,705 ($631/mo) — the conclusion does not
+depend on treating staff time as a cost.
+
+**The structural problem for on-prem at this scale:** you cannot buy
+2 vCPU / 4 GB. The cheapest 1U Dell lists at $5,298.99 with 6 cores and
+32 GB — about 6× the CPU and 8× the RAM this workload needs, paid for
+whether it is used or not. Cloud prices the slice; on-prem prices the box.
+That granularity gap is the biggest single driver of the difference, and it
+is worst exactly where the workload is smallest.
+
+**Same 3 years on AWS**
+
+| Option | Monthly | 3-year | 3-year + ops* |
+|---|---|---|---|
+| V1 all On-Demand | 77.09 | 2,775 | 7,767 |
+| V2 On-Demand + Reserved | 55.18 | 1,986 | 6,978 |
+| V3 On-Demand + Spot | 52.03 | 1,873 | 6,865 |
+| **On-premises** | **977** | **35,185** | **35,185** |
+
+\* AWS is not zero-effort either, so 0.02 FTE (≈ 1 h/week, $4,992 over three
+years) is added to the AWS figures. This is included on purpose so the
+comparison is not rigged in cloud's favour.
+
+**Result: on-prem costs about 5× more than AWS even after crediting AWS
+with a non-zero operations load — $28,207 saved over three years (80 %).**
+
+**And the build we actually shipped is cheaper still.** Project 4's API is
+serverless (Lambda + API Gateway + DynamoDB), not EC2. At 1 million
+requests/month, using prices checked on 2026-12-03:
+
+| Component | List price | Free tier | You pay |
+|---|---|---|---|
+| API Gateway REST | $3.50 / M calls | 1 M calls/mo | $0.00 |
+| Lambda requests | $0.20 / M | 1 M requests/mo | $0.00 |
+| Lambda duration | ~$0.43 for 25,600 GB-s | 400,000 GB-s/mo | $0.00 |
+| DynamoDB | — | 25 GB, 25 WCU + 25 RCU | $0.00 |
+
+The free tier covers this workload roughly 15× over. Beyond the free tier
+the steady-state cost is about **$4/month**. Cost Explorer confirms
+$0.00 actual spend for November 2026 across every service in the account.
+
+**Sensitivity:** stretching the window to five years (the hardware's
+useful life) gives on-prem $51,577 = $860/mo against AWS V2 with ops of
+about $11,631 — still 4.4× cheaper. The conclusion does not depend on the
+window.
+
+**Sources:** dell.com 1U listing (R360 $5,298.99); pcserverandparts.com
+server cost guide 2026-08-21; rentcolocation.com price index 2026-10-23
+(1U $99/mo); colocationscout.com (single server $79–150/mo);
+`aws.amazon.com/lambda/pricing` and `/api-gateway/pricing`.
+
 ## 5. Implementation steps
 
 ### Step 1: Branch and report scaffold
@@ -123,6 +193,24 @@ Two problems had to be solved on the way:
    correct 13.49 USD/month.
 
 Evidence: `code/evidence/step-02-pricing-calculator-estimates.txt`
+
+### Step 4: Modelled the on-premises TCO
+
+Built a three-year on-premises cost model for the same two-node workload
+from published prices (hardware, support, colocation, power, network,
+operations labour) and compared it against all three AWS estimates plus the
+serverless build we actually shipped. See §4.2.
+
+Headline: on-prem $35,185 over three years ($977/mo) against AWS V2 with a
+non-zero operations allowance of $6,978 — about **5× cheaper on AWS**, and
+the serverless build comes in at $0 in free tier / roughly $4 per month
+afterwards.
+
+The structural cause is granularity: the cheapest 1U server costs
+$5,298.99 with 6 cores and 32 GB, against a workload that needs 2 vCPU and
+4 GB per node. You pay for the box, not the slice.
+
+Evidence: `code/evidence/step-03-tco-vs-onprem.txt`
 
 ## 6. Testing and results
 
