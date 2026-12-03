@@ -87,7 +87,9 @@ request — Project 4's stack). The figures on it are traced to §4.1 and
 ![Before and after: cost-optimised architecture](diagrams/before-after.png)
 
 - SVG source: [`diagrams/before-after.svg`](diagrams/before-after.svg)
-  (the PNG is rendered from it, so the two can never drift apart)
+  (the PNG is rendered from it, so the two can never drift apart);
+  copy filed as requirement-5 evidence in
+  [`screenshots/req-05-before-after-diagram.png`](screenshots/req-05-before-after-diagram.png)
 - **Before** — 2 × `t3.medium` On-Demand, 100 % utilisation, EBS
   provisioned whether used or idle: **$77.09/month, $925.08/year**, or
   **$977/month** if run on-premises (§4.2).
@@ -151,11 +153,11 @@ V3 is nominally the cheapest, but half its capacity can be interrupted with
 two minutes' notice. V2 buys a 30 % discount without giving up any
 availability — which is why it is the recommendation carried into §4.4.
 
-**Evidence:** `screenshots/req-01-v1-*` (V1), `req-01-v2-*` (V2),
-`req-01-v3-*` (V3) — nine screenshots, three per version: estimate
-summary, services table, and share link.
-— each version has a totals screenshot, a services-table screenshot showing
-the `grp02-p7` description, and a screenshot of its share link.
+**Evidence:** nine screenshots, three per version — [`req-01-v1-*`](screenshots/req-01-v1-estimate-summary.png),
+[`req-01-v2-*`](screenshots/req-01-v2-estimate-summary.png),
+[`req-01-v3-*`](screenshots/req-01-v3-estimate-summary.png). Each version
+has a totals screenshot, a services-table screenshot, and a screenshot of
+its share link.
 
 ### 4.2 Requirement 2 — TCO against on-premises
 
@@ -226,6 +228,10 @@ window.
 server cost guide 2026-08-21; rentcolocation.com price index 2026-10-23
 (1U $99/mo); colocationscout.com (single server $79–150/mo);
 `aws.amazon.com/lambda/pricing` and `/api-gateway/pricing`.
+
+**Evidence:** `code/evidence/step-03-tco-vs-onprem.txt` and
+[`screenshots/req-02-tco-vs-onprem.png`](screenshots/req-02-tco-vs-onprem.png)
+(the three-year totals, the bar comparison, and the line-by-line table).
 
 ### 4.3 Requirement 3 — six-pillar Well-Architected review
 
@@ -306,6 +312,11 @@ from account 551362152723 on 2026-12-04:
   — Workload overview: **57/57 answered, High risk 36, Medium risk 20**,
   last updated December 3, 2026, with the Milestones tab available for
   the Milestone 1 snapshot.
+- [`screenshots/req-03-wa-pillars.png`](screenshots/req-03-wa-pillars.png)
+  — the lens page's six-pillar table: Operational Excellence 11/11,
+  Security 11/11, Reliability 13/13, Performance Efficiency 5/5, Cost
+  Optimization 11/11, Sustainability 6/6 — 57/57 in total, with the
+  High/Medium/None risk counts per pillar.
 
 Full answer-by-answer record: `code/evidence/step-04-well-architected-review.txt`.
 
@@ -351,7 +362,9 @@ with a further **$262.92/yr (rank 2)** available the day this workload
 is migrated onto EC2 at all.
 
 **Evidence:** `code/evidence/step-02-pricing-calculator-estimates.txt`,
-`step-03-tco-vs-onprem.txt`, `step-04-well-architected-review.txt`.
+`step-03-tco-vs-onprem.txt`, `step-04-well-architected-review.txt`, and
+[`screenshots/req-04-ranked-recommendations.png`](screenshots/req-04-ranked-recommendations.png)
+(the ranked table with savings, risk, and the ranking rationale).
 
 ## 5. Implementation steps
 
@@ -460,6 +473,27 @@ found missing.
 Evidence: Cost Explorer via `GetCostAndUsage`; figures in `step-02`,
 `step-03` and `step-04` evidence files.
 
+### Step 7: Drew the before/after diagram
+
+Authored `diagrams/before-after.svg` by hand so the source is reviewable,
+then rendered it to PNG at 2100 × 1110 through a local static server and
+a browser screenshot. First render overflowed the Lambda box; the box was
+widened and re-rendered. §4.1, §4.2 and §4.4 figures are printed on the
+diagram itself so it cannot drift from the tables.
+
+### Step 8: Took console evidence and proved the account is at zero
+
+Signed into the AWS console through the **new** sign-in experience
+(Google federation) — `aws login` refreshes the CLI only, and Google
+rejected the embedded Chromium, so a real Chrome 158 was driven over
+CDP instead. Captured the Well-Architected workload list, overview and
+six-pillar table, Cost Explorer at −$0.00, and EC2 with no instances.
+Then inventoried every billable service directly: all zero. See §10.
+
+Evidence: `code/evidence/step-05-cleanup-and-zero-spend.txt`,
+`screenshots/cleanup-no-ec2-instances.png`,
+`screenshots/cost-explorer-zero-spend.png`.
+
 ## 6. Testing and results
 
 Project 7 produces estimates and a review rather than a running service,
@@ -478,17 +512,18 @@ what it claims to be. Each check below either passed or was fixed.
 | 8 | The single NONE is real and reproducible | `ListAnswers` filtered on `Risk=NONE` | **PASS** — exactly one: `evaluate-cost-effort` (automation for operations) |
 | 9 | Milestone snapshot matches the live review | `GetLensReview` at `MilestoneNumber: 1` | **PASS** — 36/20/1/0 identical to the live counts |
 | 10 | Budget alert was armed *before* any build | `DescribeBudget` + Cost Explorer | **PASS** — 1.00 USD limit, FORECASTED > 100 % alert, actual 0.00 |
-| 11 | No billable resource was created by this project | Cost Explorer by service, Oct–Nov 2026 | **PASS** — every service 0.00 USD |
+| 11 | No billable resource exists in the account | `call_boto3` inventory of every billable service + Cost Explorer by service, Jun–Nov 2026 | **PASS** — 0 across EC2, EBS, EIPs, NAT, LBs, ASGs, RDS, Lambda, DynamoDB, S3, CloudFormation; Cost Explorer 0.00 USD for all 17 services |
 | 12 | The before/after diagram renders correctly | Rendered SVG → PNG and inspected | **FAIL → fixed** — text overflowed the Lambda box; box widened and re-rendered at 2100 × 1110 |
+| 13 | All 17 screenshots are genuinely different images | SHA-256 over `screenshots/*.png` | **PASS** — 17 files, 17 distinct hashes (a repeat of the §8.3 class of failure) |
 
-**Summary: 10 of 12 passed first time; 2 failed and were corrected.**
+**Summary: 11 of 13 passed first time; 2 failed and were corrected.**
 Both failures were caught by *checking the artefact rather than trusting
 the tool* — hashing the screenshots, and reading the calculator's own
 "Show calculations" panel. Neither would have been visible from the
 totals alone, and both would have shipped a wrong number into the report.
 
-**Evidence:** `code/evidence/step-01` … `step-04`, the nine
-`screenshots/req-01-*` files, and `diagrams/before-after.png`.
+**Evidence:** `code/evidence/step-01` … `step-05`, the 17 files in
+`screenshots/`, and `diagrams/before-after.png`.
 
 ## 7. Defend It
 
@@ -619,11 +654,66 @@ estimate. Browser-driving calls must be serialised.
   the error logging, both of which are load-bearing evidence.
 
 **Evidence:** `code/evidence/step-01-budget-alert.txt`,
-`step-02-pricing-calculator-estimates.txt`.
+`step-02-pricing-calculator-estimates.txt`,
+`step-05-cleanup-and-zero-spend.txt`, and
+[`screenshots/cost-explorer-zero-spend.png`](screenshots/cost-explorer-zero-spend.png).
 
 ## 10. Cleanup
 
-_TBD — screenshots showing all resources deleted._
+Project 7 created almost nothing to delete, so cleanup evidence here is
+proof of *absence* rather than a list of deletions.
+
+**Every billable service in account 551362152723 returns zero.** Queried
+directly (AWS MCP `call_boto3`, no CLI):
+
+| Service | Found |
+|---|---|
+| EC2 instances | **0** |
+| EBS volumes | **0** |
+| Elastic IPs | **0** |
+| NAT gateways | **0** |
+| Load balancers | **0** |
+| Auto Scaling groups | **0** |
+| RDS instances | **0** |
+| Lambda functions | **0** |
+| DynamoDB tables | **0** |
+| S3 buckets (all regions) | **0** |
+| CloudFormation stacks | **0** |
+
+Cost Explorer reads **Total cost −$0.00** for June–November 2026 across
+all 17 services, and the budget `T02-Muhammad-Hammad-1USD-Monthly` shows
+**actual 0.00 USD** against its 1.00 USD limit.
+
+- [`screenshots/cleanup-no-ec2-instances.png`](screenshots/cleanup-no-ec2-instances.png)
+  — EC2 → Instances, `ap-southeast-2`: *"No instances — You do not have
+  any instances in this region."*
+- [`screenshots/cost-explorer-zero-spend.png`](screenshots/cost-explorer-zero-spend.png)
+  — Cost Explorer: Total cost **−$0.00**, Jun–Nov 2026.
+
+**What was kept, and why.** Three objects remain in the account, none of
+which can be billed:
+
+1. **Well-Architected workload `grp02-p7-serverless-crud-api`** — this *is*
+   deliverable (3). Deleting it would delete the review, so it stays. It
+   is a record, not infrastructure: no compute, storage, or data-transfer
+   price attaches to it.
+2. **Budget `T02-Muhammad-Hammad-1USD-Monthly`** — the brief requires the
+   budget alert to exist *before* building and to still be proving the
+   $0 spend afterwards. Removing it would destroy the control that
+   demonstrates the account is at zero.
+3. **The three calculator estimates** — hosted documents on
+   `calculator.aws`, not AWS resources; they cost nothing and cannot be
+   "deleted" as infrastructure.
+
+**What was never created.** No EC2 instance was ever launched for this
+project. The 2 × `t3.medium` in §4.1 is a *hypothetical* model — Reserved
+and Spot procurement only exist for EC2, so the workload had to be
+expressed as EC2 to compare all three options honestly. Nothing in §4.1
+was purchased. The serverless stack in the AFTER panel is Project 4's and
+was torn down at the end of Project 4; Project 7 inherited only its
+CloudFormation template, as review evidence.
+
+**Evidence:** `code/evidence/step-05-cleanup-and-zero-spend.txt`.
 
 ## 11. Lessons learned
 

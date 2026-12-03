@@ -1,0 +1,101 @@
+STEP 05 - CLEANUP AND ZERO-SPEND PROOF
+Date: 2026-12-04
+Account: 551362152723
+Region: ap-southeast-2 (Sydney)
+Method: AWS MCP call_boto3 inventory + Cost Explorer console
+
+
+1. WHY THIS LOOKS DIFFERENT FROM A NORMAL "RESOURCES DELETED" SCREENSHOT
+------------------------------------------------------------------------
+Project 7 is a cost-and-well-architected review, not a build. It was
+scoped deliberately so that almost nothing to delete was ever created:
+
+  - The three Pricing Calculator estimates are documents on
+    calculator.aws, not resources. They bill nothing.
+  - The TCO model is a spreadsheet in code/evidence/. Nothing to delete.
+  - The budget alert (T02-Muhammad-Hammad-1USD-Monthly) is a monitoring
+    object, not compute. It is KEPT - deleting the control that proves
+    the $0 spend would destroy the evidence it exists to produce.
+  - The Well-Architected workload grp02-p7-serverless-crud-api is a
+    review record. It is KEPT because it IS deliverable (3).
+
+So the honest cleanup evidence is not a list of deleted instances - it
+is proof that the account holds ZERO billable resources and Cost
+Explorer reads $0.00. Both are below.
+
+
+2. RESOURCE INVENTORY - EVERY BILLABLE SERVICE, ZERO FOUND
+------------------------------------------------------------------------
+Run via AWS MCP call_boto3 (no AWS CLI, no shell):
+
+  EC2 instances:               0
+  EBS volumes:                 0
+  Elastic IPs:                 0
+  NAT gateways:                0
+  Load balancers:              0
+  Auto Scaling groups:         0
+  RDS instances:               0
+  Lambda functions:            0
+  DynamoDB tables:             0
+  S3 buckets (all regions):    0
+  CloudFormation stacks:       0
+
+  Well-Architected workloads:  1
+    55a9683754999a19ab714eca5851d265  grp02-p7-serverless-crud-api
+    (review record only - no compute, storage or data transfer)
+
+Every service the account could bill for returns an empty set. The only
+object in the account is the Well-Architected workload, which is
+deliberately retained as deliverable (3) and has no hourly or
+per-request price.
+
+
+3. COST EXPLORER - $0.00
+------------------------------------------------------------------------
+Cost Explorer, account 551362152723, Jun-Nov 2026, monthly, grouped by
+Service:
+
+  Total cost:        -$0.00
+  Average monthly:   -$0.00
+  Service count:     17 (17 services *listed*, all at 0.00)
+  Oct 2026:          $0.00
+  Nov 2026:          $0.00
+
+  screenshots/cost-explorer-zero-spend.png
+
+
+4. BUDGET - ARMED, HEALTHY, ACTUAL 0.00
+------------------------------------------------------------------------
+  Budget:   T02-Muhammad-Hammad-1USD-Monthly
+  Limit:    1.00 USD / month
+  Status:   HEALTHY
+  Actual:   0.00 USD
+  Forecast: 0.059 USD
+  Alert:    FORECASTED > 100 % of limit
+  (The forecast of $0.059 is the console's own projection, not a charge.)
+
+  code/evidence/step-01-budget-alert.txt
+
+
+5. WHAT WAS NOT CREATED BY THIS PROJECT
+------------------------------------------------------------------------
+No EC2 instance was ever launched for Project 7. The three calculator
+estimates model 2 x t3.medium as a *hypothetical* so that On-Demand,
+Reserved and Spot can be compared - Reserved and Spot do not exist for
+Lambda, so modelling them would be meaningless. Nothing in section 4.1
+was purchased. The serverless stack in the AFTER panel is Project 4's
+and was torn down after Project 4; Project 7 inherited only its
+CloudFormation template as review evidence.
+
+
+6. SCREENSHOTS
+------------------------------------------------------------------------
+  screenshots/cleanup-no-ec2-instances.png
+      EC2 > Instances, ap-southeast-2: "No instances - You do not have
+      any instances in this region."
+
+  screenshots/cost-explorer-zero-spend.png
+      Cost Explorer: Total cost -$0.00 across Jun-Nov 2026.
+
+Both were captured from a real Chrome 158 session signed into account
+551362152723 on 2026-12-04.
