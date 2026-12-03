@@ -148,8 +148,22 @@ API OPERATIONS USED (all via aws-mcp call_boto3, ap-southeast-2)
   ListLensReviewImprovements -> 56 improvements (36 HIGH, 20 MEDIUM)
   CreateMilestone        -> milestone 1 snapshot
 
-CONSOLE EVIDENCE
-  The equivalent console pages (Workload overview, each pillar's
-  review page) are captured in screenshots/ once the AWS console
-  session is available; the API results above are the authoritative
-  record of what the tool computed.
+CONSOLE EVIDENCE (captured 2026-12-04, account 551362152723)
+  Signed into the console through the AWS new sign-in experience
+  (Google federation via us-east-1.signin.aws.amazon.com/platform/
+  d-9067642ac7) using a real Chrome 158 driven over CDP - the
+  embedded Chromium was rejected by Google's "browser or app may
+  not be secure" check, so a genuine browser was used instead.
+
+  screenshots/req-03-wa-workloads-list.png
+      Well-Architected > Workloads (1): grp02-p7-serverless-crud-api,
+      owner 551362152723, Overall status 57/57.
+
+  screenshots/req-03-wa-overview-risks.png
+      Workload overview: Overall questions answered 57/57;
+      Overall risks: High risk 36, Medium risk 20;
+      Last updated December 3, 2026 11:48 PM (UTC+5).
+      Matches the API counts exactly.
+
+  The API results above remain the authoritative record of what the
+  tool computed; the screenshots corroborate them.

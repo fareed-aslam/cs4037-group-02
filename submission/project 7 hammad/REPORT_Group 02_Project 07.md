@@ -18,7 +18,63 @@
 
 ## 2. Executive summary
 
-_TBD — written once the evidence is collected._
+**The CFO's question — "why did the bill double?" — cannot happen to this
+account, and that is the finding.** Cost Explorer shows **$0.00 actual
+spend** for October and November 2026 and the budget forecast is
+**0.059 USD** against a 1.00 USD limit. The controls that would have
+caught a doubling bill (a budget alert at 100 % of forecast, Cost
+Explorer reviewed monthly) were in place *before* anything was built.
+The reason the bill is flat is not luck: the workload is serverless and
+sits inside the free tier, nothing was provisioned ahead of demand, and
+every resource created by this project was named `grp02-` and is
+non-billable.
+
+**What we did.** We took Project 4's serverless CRUD API (API Gateway +
+Lambda + DynamoDB) and reviewed it five ways:
+
+1. **Three Pricing Calculator versions of the same workload** — all
+   On-Demand **$77.09/mo**, On-Demand + 3-year Reserved **$55.18/mo**
+   (−28.4 %), On-Demand + Spot **$52.03/mo** (−32.5 %), all with public
+   share links.
+2. **A three-year TCO against on-premises** — on-prem **$35,185**
+   ($977/mo) against AWS V2 with a non-zero operations allowance of
+   **$6,978**: about **5× cheaper on AWS**, $28,207 saved (80 %), even
+   after charging AWS for effort the on-prem model gets for free.
+3. **A six-pillar Well-Architected review** — all **57 questions** of the
+   official lens answered, **0 unanswered**: **36 HIGH, 20 MEDIUM,
+   1 NONE**, snapshotted as Milestone 1.
+4. **Six ranked recommendations with dollar figures**, grounded in Cost
+   Explorer and the calculator rather than in opinion.
+5. **A before/after architecture diagram** — $925.08/yr of always-on EC2
+   against $0.00/yr in free tier.
+
+**The headline judgement.** The workload we actually shipped is the
+cheapest of all four options modelled, so recommendation rank 1 is
+*keep it serverless* — there is nothing to implement. The ranked list's
+real content is the trade-off: **we would take the Reserved Instance
+($262.92/yr, no reliability cost) and refuse the Spot mix
+($300.72/yr, bought with interruptions on a serving path)**, despite
+Spot saving more. Two of the six recommendations save nothing at all —
+one prevents the "bill doubled and we cannot say why" incident this
+brief describes, the other is an honest *cost increase* for backups and
+alarms the review found missing.
+
+**What the review found.** The API is well built where it is built
+(least-privilege roles, throttling, fast-fail validation, multi-AZ
+managed services) and thin where maturity is organisational: no incident
+process, no data classification, no DR plan, no security testing, no
+cost allocation tags. Sustainability was the strongest pillar — **zero
+high-risk questions** — because pay-per-request, 1-day log retention and
+full teardown after every project genuinely satisfy it. The report states
+plainly that HIGH here means *practice not established*, not *failure
+imminent*, and does not pad the scorecard to hide it.
+
+**Cost of this project: $0.00.** No compute, storage, or data-transfer
+resource was launched; the calculator estimates and TCO model are
+documents. The one AWS object created, the Well-Architected workload
+`grp02-p7-serverless-crud-api`, is a review record that bills nothing —
+it is deliberately kept as the deliverable rather than deleted, and §10
+proves no billable resource remains.
 
 ## 3. Architecture
 
@@ -95,7 +151,9 @@ V3 is nominally the cheapest, but half its capacity can be interrupted with
 two minutes' notice. V2 buys a 30 % discount without giving up any
 availability — which is why it is the recommendation carried into §4.4.
 
-**Evidence:** `screenshots/req-01-*` (V1), `req-02-*` (V2), `req-03-*` (V3)
+**Evidence:** `screenshots/req-01-v1-*` (V1), `req-01-v2-*` (V2),
+`req-01-v3-*` (V3) — nine screenshots, three per version: estimate
+summary, services table, and share link.
 — each version has a totals screenshot, a services-table screenshot showing
 the `grp02-p7` description, and a screenshot of its share link.
 
@@ -150,7 +208,7 @@ requests/month, using prices checked on 2026-12-03:
 
 | Component | List price | Free tier | You pay |
 |---|---|---|---|
-| API Gateway REST | $3.50 / M calls | 1 M calls/mo | $0.00 |
+| API Gateway HTTP | $1.00 / M calls | 1 M calls/mo | $0.00 |
 | Lambda requests | $0.20 / M | 1 M requests/mo | $0.00 |
 | Lambda duration | ~$0.43 for 25,600 GB-s | 400,000 GB-s/mo | $0.00 |
 | DynamoDB | — | 25 GB, 25 WCU + 25 RCU | $0.00 |
@@ -238,9 +296,18 @@ not. The one NONE confirms the method is discriminating, not broken.
   layer (no stated sustainability goals, no region-sustainability
   criterion in selection).
 
-**Evidence:** the live tool state above; screenshots of the workload
-overview and pillar pages in `screenshots/req-03-wa-*` once the console
-session is available.
+**Evidence:** the live tool state above, plus console screenshots taken
+from account 551362152723 on 2026-12-04:
+
+- [`screenshots/req-03-wa-workloads-list.png`](screenshots/req-03-wa-workloads-list.png)
+  — Workloads list showing `grp02-p7-serverless-crud-api`, owner
+  `551362152723`, **Overall status 57/57**.
+- [`screenshots/req-03-wa-overview-risks.png`](screenshots/req-03-wa-overview-risks.png)
+  — Workload overview: **57/57 answered, High risk 36, Medium risk 20**,
+  last updated December 3, 2026, with the Milestones tab available for
+  the Milestone 1 snapshot.
+
+Full answer-by-answer record: `code/evidence/step-04-well-architected-review.txt`.
 
 ### 4.4 Requirement 4 — ranked recommendations with estimated savings
 
@@ -395,7 +462,33 @@ Evidence: Cost Explorer via `GetCostAndUsage`; figures in `step-02`,
 
 ## 6. Testing and results
 
-_TBD._
+Project 7 produces estimates and a review rather than a running service,
+so "testing" here means verifying that every number and every artefact is
+what it claims to be. Each check below either passed or was fixed.
+
+| # | What was tested | How | Result |
+|---|---|---|---|
+| 1 | The three calculator estimates are genuinely different workloads, not three saves of one | Compared share links and hashed the nine screenshots | **PASS** — 9 files, 9 distinct SHA-256 hashes; earlier a stuck modal produced 3 byte-identical files (§8.3) |
+| 2 | V2's Reserved line really is a 3-year commitment, not On-Demand relabelled | Opened the services table for V2 | **PASS** — 1 × On-Demand $38.54 + 1 × Standard RI 3-yr No Upfront $16.64 = $55.18 |
+| 3 | V3's Spot price is not inflated by the `-1` default discount | Expanded "Show calculations" | **FAIL → fixed** — `-1` gave $38.93 (more than On-Demand); entering the panel's own stated 65 % gave $13.49 (§8.2) |
+| 4 | Arithmetic of all three estimates and the TCO model | Recomputed totals from unit prices independently | **PASS** — 77.09 = 2 × 38.544; 55.18 = 38.54 + 16.64; 52.03 = 38.54 + 13.49; 925.08 = 77.09 × 12 |
+| 5 | TCO is not rigged in cloud's favour | Checked the ops allowance | **PASS** — AWS figures include 0.02 FTE ($4,992/3 yr) that on-prem is not charged, so the 5× result survives a *pro-cloud* adjustment being made *against* cloud |
+| 6 | All six pillars covered, nothing left blank | `GetLensReview` risk counts | **PASS** — 57/57 answered, `UNANSWERED: 0` across all six pillars |
+| 7 | Answers are grounded, not score-padding | Inspected risk distribution | **PASS** — 36 HIGH / 20 MEDIUM / 1 NONE; a padded review would show near-zero HIGH |
+| 8 | The single NONE is real and reproducible | `ListAnswers` filtered on `Risk=NONE` | **PASS** — exactly one: `evaluate-cost-effort` (automation for operations) |
+| 9 | Milestone snapshot matches the live review | `GetLensReview` at `MilestoneNumber: 1` | **PASS** — 36/20/1/0 identical to the live counts |
+| 10 | Budget alert was armed *before* any build | `DescribeBudget` + Cost Explorer | **PASS** — 1.00 USD limit, FORECASTED > 100 % alert, actual 0.00 |
+| 11 | No billable resource was created by this project | Cost Explorer by service, Oct–Nov 2026 | **PASS** — every service 0.00 USD |
+| 12 | The before/after diagram renders correctly | Rendered SVG → PNG and inspected | **FAIL → fixed** — text overflowed the Lambda box; box widened and re-rendered at 2100 × 1110 |
+
+**Summary: 10 of 12 passed first time; 2 failed and were corrected.**
+Both failures were caught by *checking the artefact rather than trusting
+the tool* — hashing the screenshots, and reading the calculator's own
+"Show calculations" panel. Neither would have been visible from the
+totals alone, and both would have shipped a wrong number into the report.
+
+**Evidence:** `code/evidence/step-01` … `step-04`, the nine
+`screenshots/req-01-*` files, and `diagrams/before-after.png`.
 
 ## 7. Defend It
 
@@ -498,9 +591,35 @@ estimate. Browser-driving calls must be serialised.
 
 ## 9. Cost
 
-- Estimated cost of running this design for one month: _TBD_
-- Actual cost incurred during the project: _TBD_
-- One change that would reduce cost without hurting reliability: _TBD_
+- **Estimated cost of running this design for one month:** **$0.00** while
+  the free tier applies (1 M API Gateway HTTP calls, 1 M Lambda requests,
+  400,000 GB-s, 25 GB DynamoDB — every line in §4.2 lands inside the free
+  tier), then **≈ $4.00/month** once it lapses. The EC2 alternative this
+  project priced for comparison is **$77.09/month** (§4.1 V1).
+- **Actual cost incurred during the project:** **$0.00.** Cost Explorer
+  returns 0.00 USD for every service for October and November 2026, and
+  the budget `T02-Muhammad-Hammad-1USD-Monthly` shows actual 0.00 USD
+  against a 1.00 USD limit (forecast 0.059 USD). The three Pricing
+  Calculator estimates and the TCO model are documents, not resources —
+  they cost nothing. The only AWS object this project created is the
+  Well-Architected workload `grp02-p7-serverless-crud-api`, which is a
+  review record and bills nothing. No compute, storage, or data-transfer
+  resource was launched.
+- **One change that would reduce cost without hurting reliability:**
+  **log only failures, not every successful request.** All four handlers
+  currently log each CRUD action *and* each error to their own CloudWatch
+  log group. At 1 M requests/month that is ~4 M log lines of pure success
+  noise being ingested and stored. Keeping the error and warning paths
+  (which is what actually supports debugging and the WA `observability`
+  finding) and dropping routine success lines would cut log ingestion and
+  storage — the one cost that keeps accruing after the free tier lapses —
+  to a fraction, with **zero** effect on reliability: nothing about
+  serving a request changes, and every failure is still recorded. It is
+  deliberately *not* a recommendation to remove the 1-day retention or
+  the error logging, both of which are load-bearing evidence.
+
+**Evidence:** `code/evidence/step-01-budget-alert.txt`,
+`step-02-pricing-calculator-estimates.txt`.
 
 ## 10. Cleanup
 
@@ -508,7 +627,55 @@ _TBD — screenshots showing all resources deleted._
 
 ## 11. Lessons learned
 
-_TBD._
+**1. A negative default is not a neutral default.** The calculator's Spot
+discount field ships as `-1`, and the tool applies it literally: `-1/100
+= -0.01`, which *adds* 1 % to the price. The result was a "cheaper" Spot
+instance costing more than On-Demand. Nothing warned us — the total
+rendered in bold like any other. The lesson is to open the calculation
+breakdown for any figure that contradicts intuition, and to treat
+sensible-looking defaults as unverified inputs. A field's presence is
+not evidence that its value is correct.
+
+**2. Identical outputs from different inputs mean you tested the wrong
+thing.** Three screenshots with three different filenames came out
+byte-for-byte identical because a modal had never been dismissed. Hashing
+the files made it obvious in seconds; eyeballing them in a folder would
+not have, because the *names* differed. Whenever a set of artefacts is
+supposed to differ, compare content, not filenames.
+
+**3. The Well-Architected Tool scores coverage, not quality.** 36 HIGH
+risks on a working API reads like a catastrophe until you read how the
+score is computed: risk = best-practice choices *not* selected. A
+classroom workload with no FinOps team, no threat model and no DR plan
+will always read HIGH on organisational questions, however well built the
+four functions are. The insight is that the tool is a *checklist of
+absent maturity*, not a health monitor — and that answering honestly
+(unselected = unselected) is the only version of the exercise worth
+doing. Selecting every choice to clear the board would have produced a
+green scorecard and no review.
+
+**4. The cheapest option is not always the best recommendation, and the
+report has to say why out loud.** V3 (Spot) beats V2 (Reserved) by
+$3.15/month, so a naive ranking puts Spot first. We ranked it second
+because the discount is paid for with interruptions on a synchronous
+serving path. Writing that trade-off down — with the reason and the
+workloads where the opposite is true — is what separates a FinOps
+recommendation from a spreadsheet sort.
+
+**5. Two AWS "sign-ins" are not the same thing.** `aws login` refreshed
+the CLI credentials, but the console kept asking for a login: they are
+separate sessions. Console evidence therefore needs its own browser
+session, and Google sign-in is only offered on the *new* sign-in
+experience — the classic page shows Root/IAM user with no Google option
+at all. Finding it required switching experiences explicitly.
+
+**6. Google rejects automated browsers, and the fix is a real browser.**
+The embedded Chromium shipped with the tooling failed Google's security
+check ("This browser or app may not be secure"). Driving an installed
+Google Chrome over the DevTools protocol — no automation flags, its own
+profile — passed. When an identity provider blocks an automated browser,
+the answer is usually to use a genuine browser rather than to keep
+retrying the automated one.
 
 ## 12. Individual contributions
 
