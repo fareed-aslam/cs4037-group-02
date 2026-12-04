@@ -1,0 +1,25 @@
+{
+  "Rules": [
+    {
+      "ID": "grp02-media-lifecycle",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "media/"
+      },
+      "Transitions": [
+        {
+          "Days": 30,
+          "StorageClass": "STANDARD_IA"
+        },
+        {
+          "Days": 90,
+          "StorageClass": "GLACIER"
+        },
+        {
+          "Days": 365,
+          "StorageClass": "DEEP_ARCHIVE"
+        }
+      ]
+    }
+  ]
+}
